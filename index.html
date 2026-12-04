@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SZ Perfumes &amp; Presentes – Catálogo Oficial</title>
+<script src="supabase-config.js"></script>
 <style>
 body{
   --bg:#f8f5ef;--bg2:#f0ebe1;--surface:#ffffff;--surface2:#faf8f4;
@@ -502,7 +503,8 @@ footer{text-align:center;color:var(--mu);font-size:12px;padding:18px 14px 28px;b
 
 <footer>
   <b>SZ Perfumes &amp; Presentes</b> · Catálogo separado por marca &amp; categoria<br>
-  Preços sujeitos a alteração · Consulte disponibilidade pelo WhatsApp
+  Preços sujeitos a alteração · Consulte disponibilidade pelo WhatsApp ·
+  <a href="admin.html" style="color:var(--gd);text-decoration:none;font-weight:600">Área do Lojista</a>
 </footer>
 
 <div id="bar-cart">
@@ -778,26 +780,30 @@ function createCard(x){
   var q = cart[x.i] || 0;
   var isFav = !!favs[x.i];
 
-  var badgeHtml = x.cat === "Body Splash" ? '<span class="tag-badge tag-combo">🔥 3 por R$ 100</span>' :
+  var outStock = x.stock === false;
+  var badgeHtml = outStock ? '<span class="tag-badge" style="background:#555;color:#fff">Esgotado</span>' :
+                  x.cat === "Body Splash" ? '<span class="tag-badge tag-combo">🔥 3 por R$ 100</span>' :
                   x.pr ? '<span class="tag-badge tag-promo">🔥 Oferta</span>' :
                   x.cat === "Árabes" ? '<span class="tag-badge tag-arab">🕌 Árabe Original</span>' : '';
 
   var comboNote = x.cat === "Body Splash" ? '<div class="sub-combo">Combo: leve 3 por R$ 100,00</div>' : '';
+  var oldHtml = x.old && x.old > x.p ? '<span style="font-size:12px;color:var(--mu);text-decoration:line-through;margin-right:6px">' + money(x.old) + '</span>' : '';
 
   c.innerHTML =
     '<div class="pic" data-open="1">' +
       '<button class="fav-btn' + (isFav ? ' on' : '') + '" data-fav="1" aria-label="Favoritar">' + (isFav ? '♥' : '♡') + '</button>' +
       badgeHtml +
-      '<img src="' + x.im + '" alt="' + x.n + '" loading="lazy" decoding="async">' +
+      '<img src="' + x.im + '" alt="' + x.n + '" loading="lazy" decoding="async"' + (outStock ? ' style="filter:grayscale(65%);opacity:.75"' : '') + '>' +
       '<span class="vol-pill">' + x.vol + '</span>' +
     '</div>' +
     '<div class="info">' +
       '<div class="meta-top"><span class="br">' + x.b + '</span><span class="gen">' + x.gen + '</span></div>' +
       '<div class="nm" data-open="1">' + x.n + '</div>' +
       '<div class="fam">' + x.fam + '</div>' +
-      '<div class="price-row"><span class="pr">' + money(x.p) + '</span><span class="det-link" data-open="1">Ver notas →</span></div>' +
+      '<div class="price-row"><span>' + oldHtml + '<span class="pr">' + money(x.p) + '</span></span><span class="det-link" data-open="1">Ver notas →</span></div>' +
       comboNote +
-      (q ? '<div class="qty"><button data-a="-">−</button><b>' + q + '</b><button data-a="+">+</button></div>'
+      (outStock ? '<button class="btn-add" disabled style="opacity:.45;cursor:not-allowed">Indisponível</button>' :
+       q ? '<div class="qty"><button data-a="-">−</button><b>' + q + '</b><button data-a="+">+</button></div>'
          : '<button class="btn-add" data-add="1">+ Adicionar à sacola</button>') +
     '</div>';
 
@@ -834,7 +840,7 @@ function draw(){
   curGen = $("gSel").value;
 
   var L = D.map(function(d, i){
-    return { i:i, n:d[0], p:d[1], b:d[2], pr:d[3], im:d[4], cat:d[5], gen:d[6], vol:d[7], fam:d[8], notes:d[9] };
+    return { i:i, n:d[0], p:d[1], b:d[2], pr:d[3], im:d[4], cat:d[5], gen:d[6], vol:d[7], fam:d[8], notes:d[9], stock:d[10] !== false, old:d[11] || null };
   }).filter(function(x){
     var okCat = curCat === "Todos" || (curCat === "Ofertas" ? x.pr : curCat === "Favoritos" ? !!favs[x.i] : x.cat === curCat);
     var okBr = curBrand === "Todas" || x.b === curBrand;
@@ -1084,6 +1090,37 @@ $("sendOrderBtn").onclick = function(){
   if (obs) lines.push("📝 Obs: " + obs);
   lines.push("\nPode confirmar a disponibilidade?");
 
+  /* Registra o pedido no Supabase em segundo plano (nao bloqueia o WhatsApp) */
+  if (window.SZ_CONFIG && window.SZ_CONFIG.SUPABASE_URL && window.SZ_CONFIG.SUPABASE_PUBLISHABLE_KEY){
+    var orderItems = keys.map(function(k){
+      var d = D[k], q = cart[k];
+      return { name: d[0], brand: d[2], qty: q, unit_price: d[1], subtotal: Number((d[1] * q).toFixed(2)) };
+    });
+    try {
+      fetch(window.SZ_CONFIG.SUPABASE_URL + "/rest/v1/orders", {
+        method: "POST",
+        keepalive: true,
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": window.SZ_CONFIG.SUPABASE_PUBLISHABLE_KEY,
+          "Prefer": "return=minimal"
+        },
+        body: JSON.stringify({
+          customer_name: name,
+          delivery_mode: deliveryMode,
+          address: deliveryMode === "Entrega" ? addr : "",
+          payment_method: payMode,
+          is_gift: isGift,
+          notes: obs,
+          items: orderItems,
+          discount: Number(st.disc.toFixed(2)),
+          total: Number(st.total.toFixed(2)),
+          status: "novo"
+        })
+      }).catch(function(){});
+    } catch(e){}
+  }
+
   window.open("https://wa.me/" + PHONE + "?text=" + encodeURIComponent(lines.join("\n")), "_blank");
 };
 
@@ -1129,9 +1166,42 @@ document.addEventListener("keydown", function(e){
   if (e.key === "Escape"){ $("detailModal").className = "overlay"; closeDrawer(); $("fDrop").classList.remove("open"); }
 });
 
+function loadFromSupabase(){
+  if (!window.SZ_CONFIG || !window.SZ_CONFIG.SUPABASE_URL || !window.SZ_CONFIG.SUPABASE_PUBLISHABLE_KEY) return;
+  var url = window.SZ_CONFIG.SUPABASE_URL + "/rest/v1/products?is_active=eq.true&order=sort_order.asc,id.asc";
+  fetch(url, {
+    headers: { "apikey": window.SZ_CONFIG.SUPABASE_PUBLISHABLE_KEY }
+  }).then(function(r){
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return r.json();
+  }).then(function(rows){
+    if (!Array.isArray(rows) || !rows.length) return;
+    D = rows.map(function(p){
+      return [
+        p.name,
+        Number(p.price),
+        p.brand,
+        p.is_promo ? 1 : 0,
+        p.image_url,
+        p.category,
+        p.gender || "Compartilhável",
+        p.volume || "",
+        p.family || "",
+        p.notes || "",
+        p.in_stock !== false,
+        p.old_price ? Number(p.old_price) : null
+      ];
+    });
+    syncFilterMenus();
+    updateBagUI();
+    draw();
+  }).catch(function(){ /* mantem catalogo local em caso de offline */ });
+}
+
 syncFilterMenus();
 updateBagUI();
 draw();
+loadFromSupabase();
 </script>
 </body>
 </html>
