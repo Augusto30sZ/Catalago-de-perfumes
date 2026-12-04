@@ -149,20 +149,39 @@ html[data-theme="dark"] .f-badge{color:#121110}
   border:0;background:none;color:var(--gd);font-size:12px;font-weight:700;cursor:pointer;padding:0;margin-left:6px;text-decoration:underline;
 }
 
-/* Promo Combo Banner */
+/* Promo Combo Banner (Interactive) */
 .combo-banner{
-  max-width:1032px;margin:12px auto 0;padding:11px 16px;border-radius:14px;
+  max-width:1032px;margin:12px auto 0;padding:12px 16px;border-radius:14px;
   background:linear-gradient(90deg,var(--gd-soft),transparent),var(--surface);
   border:1px solid var(--gd-bd);display:none;align-items:center;justify-content:space-between;
-  gap:10px;flex-wrap:wrap;font-size:13px;
+  gap:12px;flex-wrap:wrap;font-size:13px;transition:border-color .18s,box-shadow .18s;
 }
 .combo-banner.show{display:flex}
+.combo-banner:hover{border-color:var(--gd);box-shadow:var(--sh)}
 .combo-banner b{color:var(--gd)}
 .combo-prog{
-  font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;
-  background:var(--gd);color:#fff;
+  border:0;font-size:12.5px;font-weight:800;padding:8px 14px;border-radius:99px;
+  background:var(--gd);color:#fff;cursor:pointer;display:inline-flex;align-items:center;gap:7px;
+  transition:transform .16s ease,box-shadow .16s ease;box-shadow:0 4px 14px rgba(168,130,66,.28);
 }
+.combo-prog:hover{transform:translateY(-1px) scale(1.02);box-shadow:0 6px 18px rgba(168,130,66,.38)}
+.combo-prog:active{transform:scale(.98)}
+.combo-prog.almost{animation:comboPulse 1.8s infinite}
+@keyframes comboPulse{
+  0%,100%{box-shadow:0 0 0 0 rgba(168,130,66,.45)}
+  50%{box-shadow:0 0 0 7px rgba(168,130,66,0)}
+}
+.combo-dots{display:inline-flex;gap:3px;align-items:center}
+.combo-dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.35);display:inline-block}
+.combo-dots i.on{background:#fff}
 html[data-theme="dark"] .combo-prog{color:#121110}
+html[data-theme="dark"] .combo-dots i{background:rgba(18,17,16,.3)}
+html[data-theme="dark"] .combo-dots i.on{background:#121110}
+@keyframes secFlash{
+  0%{box-shadow:0 0 0 0 rgba(168,130,66,.55)}
+  100%{box-shadow:0 0 0 14px rgba(168,130,66,0)}
+}
+.sec-highlight .sec-head{animation:secFlash .9s ease-out}
 
 /* Results bar & Brand-Separated Sections */
 .res-meta{
@@ -431,7 +450,7 @@ footer{text-align:center;color:var(--mu);font-size:12px;padding:18px 14px 28px;b
 
   <div class="trust-row">
     <span class="trust-pill">✦ Perfumes Originais</span>
-    <span class="trust-pill">🌸 Body Splash: 3 por R$ 100</span>
+    <button type="button" class="trust-pill cta" id="heroBsBtn">🌸 Body Splash: 3 por R$ 100 →</button>
     <span class="trust-pill">🎁 Opção para Presente</span>
     <span class="trust-pill">💠 Pix &amp; Cartão</span>
     <button class="trust-pill cta" id="consultBtn">💬 Ajuda para escolher no WhatsApp</button>
@@ -491,7 +510,7 @@ footer{text-align:center;color:var(--mu);font-size:12px;padding:18px 14px 28px;b
 
 <div class="combo-banner" id="comboBanner">
   <div>🌸 <b>Promoção Body Splash 200ml:</b> R$ 35,00 cada ou leve <b>3 por R$ 100,00</b> (pode misturar fragrâncias — desconto automático na sacola!)</div>
-  <span class="combo-prog" id="comboProg">0/3 no combo</span>
+  <button type="button" class="combo-prog" id="comboProg" title="Clique para ver os Body Splashes disponíveis">0/3 para fechar combo →</button>
 </div>
 
 <div class="res-meta">
@@ -763,14 +782,49 @@ function syncFilterMenus(){
   $("fBtn").className = "f-btn" + (activeCount > 0 ? " active" : "");
 }
 
+var onlyAvailBS = false;
+
+function goToAvailableBodySplashes(){
+  closeDrawer();
+  curCat = "Body Splash";
+  curBrand = "Todas";
+  $("gSel").value = "Todos";
+  $("q").value = "";
+  onlyAvailBS = true;
+  syncFilterMenus();
+  draw();
+  var targetEl = $("showcase");
+  if (targetEl){
+    targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    var firstSec = targetEl.querySelector(".brand-sec");
+    if (firstSec){
+      firstSec.classList.add("sec-highlight");
+      setTimeout(function(){ firstSec.classList.remove("sec-highlight"); }, 1000);
+    }
+  }
+}
+
 function updateComboBanner(){
   var st = calcTotals();
   var show = curCat === "Todos" || curCat === "Body Splash" || curCat === "Ofertas" || st.bsQty > 0;
   $("comboBanner").className = show ? "combo-banner show" : "combo-banner";
-  if (st.combos > 0 && st.bsQty % 3 === 0){
-    $("comboProg").textContent = "🎉 " + st.combos + "x Combo ativo (-" + money(st.disc) + ")";
+  var rem = st.bsQty % 3;
+  var btn = $("comboProg");
+  var dots = '<span class="combo-dots">' +
+    '<i class="' + (rem >= 1 || (st.combos > 0 && rem === 0) ? 'on' : '') + '"></i>' +
+    '<i class="' + (rem >= 2 || (st.combos > 0 && rem === 0) ? 'on' : '') + '"></i>' +
+    '<i class="' + (st.combos > 0 && rem === 0 ? 'on' : '') + '"></i>' +
+    '</span>';
+
+  btn.className = "combo-prog" + (rem === 2 ? " almost" : "");
+  if (st.combos > 0 && rem === 0){
+    btn.innerHTML = "🎉 " + st.combos + "x Combo ativo (-" + money(st.disc) + ") · Ver mais →";
+  } else if (rem === 2){
+    btn.innerHTML = dots + " 2/3 · Falta só +1! Escolher →";
+  } else if (rem === 1){
+    btn.innerHTML = dots + " 1/3 · Escolher +2 →";
   } else {
-    $("comboProg").textContent = (st.bsQty % 3) + "/3 para fechar combo";
+    btn.innerHTML = dots + " 0/3 para fechar combo · Ver opções →";
   }
 }
 
@@ -845,12 +899,13 @@ function draw(){
     var okCat = curCat === "Todos" || (curCat === "Ofertas" ? x.pr : curCat === "Favoritos" ? !!favs[x.i] : x.cat === curCat);
     var okBr = curBrand === "Todas" || x.b === curBrand;
     var okGen = curGen === "Todos" || x.gen === curGen;
+    var okStock = !onlyAvailBS || x.stock !== false;
     var okQ = !t || norm(x.n + " " + x.b + " " + x.cat + " " + x.gen + " " + x.fam + " " + x.notes).indexOf(t) > -1;
-    return okCat && okBr && okGen && okQ;
+    return okCat && okBr && okGen && okStock && okQ;
   });
 
   var parts = [];
-  if (curCat !== "Todos") parts.push(curCat);
+  if (curCat !== "Todos") parts.push(curCat + (onlyAvailBS ? " (Disponíveis)" : ""));
   if (curBrand !== "Todas") parts.push(curBrand);
   if (curGen !== "Todos") parts.push(curGen);
   var baseTxt = L.length + (L.length === 1 ? " item exibido" : " itens exibidos");
@@ -978,11 +1033,13 @@ function updateBagUI(){
 
   var rem = st.bsQty % 3;
   var tip = $("upsellTip");
+  tip.style.cursor = "pointer";
+  tip.onclick = goToAvailableBodySplashes;
   if (rem === 2){
-    tip.innerHTML = "💡 <b>Falta só +1 Body Splash</b> para fechar o combo de <b>3 por R$ 100,00</b> (sai por apenas +R$ 30,00)!";
+    tip.innerHTML = "💡 <b>Falta só +1 Body Splash</b> para fechar o combo de <b>3 por R$ 100,00</b> (sai por +R$ 30)! <u style='color:var(--gd);font-weight:700'>Escolher agora →</u>";
     tip.className = "upsell-tip show";
   } else if (rem === 1){
-    tip.innerHTML = "💡 Adicione mais <b>2 Body Splashes</b> para ativar a promoção <b>3 por R$ 100,00</b>!";
+    tip.innerHTML = "💡 Adicione mais <b>2 Body Splashes</b> para ativar a promoção <b>3 por R$ 100,00</b>! <u style='color:var(--gd);font-weight:700'>Ver disponíveis →</u>";
     tip.className = "upsell-tip show";
   } else {
     tip.className = "upsell-tip";
@@ -1028,6 +1085,7 @@ $("drawerBg").onclick = function(e){ if (e.target === $("drawerBg")) closeDrawer
 function resetFilters(){
   curCat = "Todos";
   curBrand = "Todas";
+  onlyAvailBS = false;
   $("gSel").value = "Todos";
   $("s").value = "d";
   $("q").value = "";
@@ -1035,7 +1093,11 @@ function resetFilters(){
   draw();
 }
 
+$("comboProg").onclick = goToAvailableBodySplashes;
+$("heroBsBtn").onclick = goToAvailableBodySplashes;
+
 $("favTopBtn").onclick = function(){
+  onlyAvailBS = false;
   curCat = curCat === "Favoritos" ? "Todos" : "Favoritos";
   curBrand = "Todas";
   syncFilterMenus(); draw();
@@ -1140,6 +1202,7 @@ document.addEventListener("click", function(){
 });
 
 $("fCat").onchange = function(){
+  onlyAvailBS = false;
   curCat = $("fCat").value;
   curBrand = "Todas";
   syncFilterMenus();
