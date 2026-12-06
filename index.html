@@ -1,1270 +1,212 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SZ Perfumes &amp; Presentes – Catálogo Oficial</title>
-<script src="supabase-config.js"></script>
-<style>
-body{
-  --bg:#f8f5ef;--bg2:#f0ebe1;--surface:#ffffff;--surface2:#faf8f4;
-  --tx:#171513;--mu:#6e675f;--ln:#e6dfd3;
-  --gd:#a88242;--gd-soft:rgba(168,130,66,.12);--gd-bd:rgba(168,130,66,.34);
-  --ac:#171513;--ac-tx:#ffffff;--pr:#b83227;--wa:#199e52;
-  --sh:0 10px 30px rgba(23,21,19,.07);
-  margin:0;background:var(--bg);color:var(--tx);
-  font-family:"Inter",Montserrat,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-  padding-bottom:108px;-webkit-font-smoothing:antialiased;
-}
-@media (prefers-color-scheme:dark){
-  html:not([data-theme="light"]) body{
-    --bg:#11100f;--bg2:#191715;--surface:#1c1a17;--surface2:#24211d;
-    --tx:#f5f0e8;--mu:#a0988c;--ln:#2f2b26;
-    --gd:#d8b574;--gd-soft:rgba(216,181,116,.13);--gd-bd:rgba(216,181,116,.35);
-    --ac:#f5f0e8;--ac-tx:#121110;--pr:#e55346;--wa:#22b360;
-    --sh:0 12px 32px rgba(0,0,0,.42);
-  }
-}
-html[data-theme="dark"] body{
-  --bg:#11100f;--bg2:#191715;--surface:#1c1a17;--surface2:#24211d;
-  --tx:#f5f0e8;--mu:#a0988c;--ln:#2f2b26;
-  --gd:#d8b574;--gd-soft:rgba(216,181,116,.13);--gd-bd:rgba(216,181,116,.35);
-  --ac:#f5f0e8;--ac-tx:#121110;--pr:#e55346;--wa:#22b360;
-  --sh:0 12px 32px rgba(0,0,0,.42);
-}
-*{box-sizing:border-box}
-button,input,select,textarea{font:inherit;color:inherit}
-
-/* Topbar & Boutique Hero */
-.hero{
-  background:radial-gradient(circle at 50% 0%,var(--gd-soft),transparent 68%),var(--bg);
-  border-bottom:1px solid var(--ln);padding:14px 16px 20px;
-}
-.topbar{
-  max-width:1060px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;
-}
-.status{
-  display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;
-  padding:6px 12px;border-radius:99px;background:var(--surface);border:1px solid var(--ln);
-}
-.dot{width:8px;height:8px;border-radius:50%;background:#22b360;box-shadow:0 0 0 3px rgba(34,179,96,.2)}
-.top-actions{display:flex;align-items:center;gap:8px}
-.icon-btn{
-  border:1px solid var(--ln);background:var(--surface);border-radius:99px;
-  padding:7px 12px;font-size:12.5px;font-weight:600;cursor:pointer;
-  display:inline-flex;align-items:center;gap:6px;transition:border-color .15s,transform .15s;
-}
-.icon-btn:hover{border-color:var(--gd)}
-.badge-num{
-  background:var(--gd);color:#fff;font-size:11px;font-weight:700;
-  min-width:19px;height:19px;padding:0 5px;border-radius:99px;
-  display:inline-flex;align-items:center;justify-content:center;
-}
-html[data-theme="dark"] .badge-num{color:#121110}
-
-.brand-center{text-align:center;max-width:680px;margin:14px auto 0}
-.emblem{
-  width:76px;height:76px;margin:0 auto 8px;border-radius:50%;
-  background:var(--surface);border:1px solid var(--gd-bd);
-  display:flex;align-items:center;justify-content:center;box-shadow:var(--sh);
-}
-.emblem svg{width:52px;height:52px;stroke:var(--gd)}
-.brand-center h1{
-  font-size:clamp(19px,3.2vw,24px);letter-spacing:.2em;margin:0;font-weight:700;
-}
-.brand-sub{margin:6px 0 0;color:var(--mu);font-size:13.5px;line-height:1.45}
-
-.trust-row{
-  max-width:920px;margin:14px auto 0;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;
-}
-.trust-pill{
-  font-size:12px;color:var(--tx);background:var(--surface);border:1px solid var(--ln);
-  padding:6px 12px;border-radius:99px;display:inline-flex;align-items:center;gap:5px;
-}
-.trust-pill.cta{
-  border-color:var(--gd-bd);background:var(--gd-soft);color:var(--gd);font-weight:600;cursor:pointer;
-}
-
-/* Sticky Search & Filter Dropdown Bar */
-.nav-wrap{
-  position:sticky;top:0;z-index:20;
-  background:color-mix(in srgb,var(--bg) 92%,transparent);
-  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
-  border-bottom:1px solid var(--ln);padding:10px 14px;
-}
-.nav-in{max-width:1060px;margin:0 auto}
-.search-row{display:flex;gap:8px;align-items:center}
-.search-box{position:relative;flex:1;min-width:0}
-.search-box input{
-  width:100%;padding:11px 34px 11px 14px;border:1px solid var(--ln);border-radius:11px;
-  background:var(--surface);font-size:14px;outline:none;transition:border-color .15s;
-}
-.search-box input:focus{border-color:var(--gd)}
-.clear-q{
-  position:absolute;right:8px;top:50%;transform:translateY(-50%);
-  border:0;background:none;color:var(--mu);font-size:15px;cursor:pointer;display:none;padding:4px;
-}
-
-.f-drop{position:relative;flex:0 0 auto}
-.f-btn{
-  padding:11px 14px;border:1px solid var(--ln);border-radius:11px;
-  background:var(--surface);font-size:13.5px;font-weight:700;cursor:pointer;
-  display:inline-flex;align-items:center;gap:7px;white-space:nowrap;transition:border-color .15s,background .15s;
-}
-.f-btn:hover,.f-drop.open .f-btn,.f-btn.active{border-color:var(--gd)}
-.f-btn.active{background:var(--gd-soft);color:var(--gd)}
-.f-badge{
-  background:var(--gd);color:#fff;font-size:11px;font-weight:800;
-  min-width:19px;height:19px;padding:0 5px;border-radius:99px;
-  display:inline-flex;align-items:center;justify-content:center;
-}
-html[data-theme="dark"] .f-badge{color:#121110}
-.f-chev{font-size:12px;transition:transform .18s ease}
-.f-drop.open .f-chev{transform:rotate(180deg)}
-
-.f-panel{
-  position:absolute;right:0;top:calc(100% + 8px);width:min(310px,calc(100vw - 28px));
-  background:var(--surface);border:1px solid var(--ln);border-radius:15px;
-  padding:14px;box-shadow:0 18px 44px rgba(0,0,0,.22);
-  display:none;flex-direction:column;gap:11px;z-index:25;
-}
-.f-drop.open .f-panel{display:flex}
-.f-field{display:flex;flex-direction:column;gap:4px}
-.f-field label{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--mu)}
-.f-sel{
-  width:100%;padding:9px 11px;border:1px solid var(--ln);border-radius:9px;
-  background:var(--surface2);font-size:13.5px;font-weight:600;cursor:pointer;outline:none;
-}
-.f-sel:focus{border-color:var(--gd)}
-.f-actions{display:flex;gap:8px;padding-top:4px;border-top:1px solid var(--ln)}
-.f-clear{
-  flex:1;padding:9px;border:1px solid var(--ln);border-radius:9px;
-  background:transparent;font-size:12.5px;font-weight:600;color:var(--mu);cursor:pointer;
-}
-.f-apply{
-  flex:1;padding:9px;border:0;border-radius:9px;
-  background:var(--ac);color:var(--ac-tx);font-size:12.5px;font-weight:700;cursor:pointer;
-}
-.reset-inline{
-  border:0;background:none;color:var(--gd);font-size:12px;font-weight:700;cursor:pointer;padding:0;margin-left:6px;text-decoration:underline;
-}
-
-/* Promo Combo Banner (Interactive) */
-.combo-banner{
-  max-width:1032px;margin:12px auto 0;padding:12px 16px;border-radius:14px;
-  background:linear-gradient(90deg,var(--gd-soft),transparent),var(--surface);
-  border:1px solid var(--gd-bd);display:none;align-items:center;justify-content:space-between;
-  gap:12px;flex-wrap:wrap;font-size:13px;transition:border-color .18s,box-shadow .18s;
-}
-.combo-banner.show{display:flex}
-.combo-banner:hover{border-color:var(--gd);box-shadow:var(--sh)}
-.combo-banner b{color:var(--gd)}
-.combo-prog{
-  border:0;font-size:12.5px;font-weight:800;padding:8px 14px;border-radius:99px;
-  background:var(--gd);color:#fff;cursor:pointer;display:inline-flex;align-items:center;gap:7px;
-  transition:transform .16s ease,box-shadow .16s ease;box-shadow:0 4px 14px rgba(168,130,66,.28);
-}
-.combo-prog:hover{transform:translateY(-1px) scale(1.02);box-shadow:0 6px 18px rgba(168,130,66,.38)}
-.combo-prog:active{transform:scale(.98)}
-.combo-prog.almost{animation:comboPulse 1.8s infinite}
-@keyframes comboPulse{
-  0%,100%{box-shadow:0 0 0 0 rgba(168,130,66,.45)}
-  50%{box-shadow:0 0 0 7px rgba(168,130,66,0)}
-}
-.combo-dots{display:inline-flex;gap:3px;align-items:center}
-.combo-dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.35);display:inline-block}
-.combo-dots i.on{background:#fff}
-html[data-theme="dark"] .combo-prog{color:#121110}
-html[data-theme="dark"] .combo-dots i{background:rgba(18,17,16,.3)}
-html[data-theme="dark"] .combo-dots i.on{background:#121110}
-@keyframes secFlash{
-  0%{box-shadow:0 0 0 0 rgba(168,130,66,.55)}
-  100%{box-shadow:0 0 0 14px rgba(168,130,66,0)}
-}
-.sec-highlight .sec-head{animation:secFlash .9s ease-out}
-
-/* Results bar & Brand-Separated Sections */
-.res-meta{
-  max-width:1060px;margin:12px auto 0;padding:0 16px;
-  display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--mu);
-}
-main#showcase{
-  max-width:1060px;margin:0 auto;padding:10px 14px 20px;
-  display:flex;flex-direction:column;gap:28px;
-}
-@media (max-width:540px){
-  main#showcase{padding:10px;gap:22px}
-}
-
-.brand-sec{display:flex;flex-direction:column;gap:12px}
-.sec-head{
-  display:flex;align-items:center;justify-content:space-between;gap:12px;
-  padding:12px 16px;border-radius:14px;background:var(--surface);
-  border:1px solid var(--ln);border-left:5px solid var(--gd);
-}
-.sec-title-wrap{display:flex;flex-direction:column;gap:2px}
-.sec-kicker{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.14em;color:var(--mu)}
-.sec-title{margin:0;font-size:18px;font-weight:800;letter-spacing:.01em;display:flex;align-items:center;gap:8px}
-.sec-cnt{
-  font-size:12px;font-weight:700;padding:4px 11px;border-radius:99px;
-  background:var(--bg2);color:var(--tx);white-space:nowrap;
-}
-
-.sec-grid{
-  display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;
-}
-@media (max-width:540px){
-  .sec-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-}
-
-.card{
-  background:var(--surface);border:1px solid var(--ln);border-radius:16px;
-  overflow:hidden;display:flex;flex-direction:column;position:relative;
-  transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease;
-}
-.card:hover{transform:translateY(-3px);box-shadow:var(--sh);border-color:var(--gd-bd)}
-.card.arab-card{border-color:var(--gd-bd)}
-
-.pic{
-  width:100%;aspect-ratio:1/1;background:#fff;overflow:hidden;
-  border-bottom:1px solid var(--ln);position:relative;cursor:pointer;
-}
-.pic img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s ease}
-.card:hover .pic img{transform:scale(1.05)}
-
-.fav-btn{
-  position:absolute;top:9px;left:9px;z-index:3;width:32px;height:32px;border-radius:50%;
-  border:1px solid rgba(0,0,0,.08);background:rgba(255,255,255,.88);color:#171513;
-  display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px;
-  backdrop-filter:blur(6px);transition:transform .15s;
-}
-.fav-btn:hover{transform:scale(1.1)}
-.fav-btn.on{color:#d63031;background:#fff}
-
-.tag-badge{
-  position:absolute;top:9px;right:9px;z-index:3;font-size:10px;font-weight:800;
-  letter-spacing:.05em;padding:4px 9px;border-radius:99px;text-transform:uppercase;
-  box-shadow:0 2px 8px rgba(0,0,0,.22);
-}
-.tag-promo{background:var(--pr);color:#fff}
-.tag-arab{background:#171513;color:#e5c380;border:1px solid #c9a35e}
-.tag-combo{background:var(--gd);color:#fff}
-html[data-theme="dark"] .tag-combo{color:#121110}
-
-.vol-pill{
-  position:absolute;bottom:8px;left:8px;z-index:2;
-  background:rgba(23,21,19,.72);color:#fff;font-size:10.5px;font-weight:600;
-  padding:3px 8px;border-radius:99px;backdrop-filter:blur(4px);
-}
-
-.info{padding:12px 13px 13px;display:flex;flex-direction:column;gap:4px;flex:1}
-@media (max-width:540px){.info{padding:10px 10px 11px}}
-.meta-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
-.br{font-size:10.5px;letter-spacing:.12em;color:var(--gd);text-transform:uppercase;font-weight:800}
-.gen{font-size:10.5px;color:var(--mu)}
-.nm{font-size:14.5px;font-weight:700;line-height:1.28;cursor:pointer;margin-top:1px}
-@media (max-width:540px){.nm{font-size:13.5px}}
-.fam{font-size:11.5px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.price-row{margin-top:4px;margin-bottom:6px;display:flex;align-items:baseline;justify-content:space-between;gap:6px}
-.pr{font-size:19px;font-weight:800;letter-spacing:-.01em}
-@media (max-width:540px){.pr{font-size:17px}}
-.det-link{font-size:11px;color:var(--gd);font-weight:600;cursor:pointer}
-.sub-combo{font-size:11px;color:var(--pr);font-weight:700;margin-top:-4px;margin-bottom:4px}
-
-.btn-add{
-  margin-top:auto;border:0;border-radius:10px;padding:10px;
-  background:var(--ac);color:var(--ac-tx);font-weight:700;font-size:13px;
-  cursor:pointer;width:100%;transition:opacity .15s;
-}
-.btn-add:hover{opacity:.9}
-.qty{
-  display:flex;align-items:center;justify-content:space-between;margin-top:auto;
-  border:1.5px solid var(--gd);background:var(--gd-soft);border-radius:10px;
-}
-.qty button{border:0;background:none;color:var(--tx);font-size:19px;font-weight:700;width:40px;height:36px;cursor:pointer}
-.qty b{font-size:14px}
-
-.empty{
-  text-align:center;color:var(--mu);padding:44px 20px;
-  background:var(--surface);border:1px dashed var(--ln);border-radius:16px;
-}
-
-/* Sticky Bottom Bag Bar */
-#bar-cart{
-  position:fixed;left:14px;right:14px;bottom:14px;max-width:680px;margin:0 auto;
-  background:var(--ac);color:var(--ac-tx);border-radius:16px;padding:12px 16px;
-  display:none;z-index:16;box-shadow:0 14px 36px rgba(0,0,0,.32);
-}
-#bar-cart.show{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.bar-info span{font-size:12px;opacity:.86;display:block}
-.bar-info b{font-size:17px;font-weight:800}
-.bar-open{
-  background:var(--gd);color:#fff;border:0;border-radius:11px;
-  padding:11px 18px;font-weight:700;font-size:13.5px;cursor:pointer;white-space:nowrap;
-}
-html[data-theme="dark"] .bar-open{color:#121110}
-
-/* Product Detail Modal (Ficha Olfativa) */
-.overlay{
-  position:fixed;inset:0;background:rgba(0,0,0,.68);backdrop-filter:blur(4px);
-  display:none;align-items:center;justify-content:center;padding:16px;z-index:30;
-}
-.overlay.show{display:flex}
-.modal-card{
-  background:var(--surface);color:var(--tx);border:1px solid var(--ln);
-  border-radius:20px;max-width:740px;width:100%;max-height:90vh;overflow-y:auto;
-  display:grid;grid-template-columns:1fr 1.15fr;position:relative;box-shadow:0 24px 60px rgba(0,0,0,.45);
-}
-@media (max-width:660px){
-  .overlay{align-items:flex-end;padding:0}
-  .modal-card{grid-template-columns:1fr;border-radius:22px 22px 0 0;max-height:92vh}
-}
-.m-close{
-  position:absolute;top:12px;right:12px;z-index:5;width:36px;height:36px;border-radius:50%;
-  border:1px solid var(--ln);background:var(--surface);font-size:18px;cursor:pointer;
-}
-.m-pic{background:#fff;display:flex;align-items:center;justify-content:center;aspect-ratio:1/1;width:100%;overflow:hidden}
-@media (max-width:660px){.m-pic{max-height:300px}}
-.m-pic img{width:100%;height:100%;object-fit:contain;display:block}
-.m-body{padding:22px 22px 24px;display:flex;flex-direction:column;gap:12px}
-.m-badges{display:flex;flex-wrap:wrap;gap:6px}
-.m-pill{font-size:11px;font-weight:700;padding:4px 10px;border-radius:99px;background:var(--bg2);color:var(--mu)}
-.m-pill.gold{background:var(--gd-soft);color:var(--gd);border:1px solid var(--gd-bd)}
-.m-title{font-size:21px;font-weight:800;margin:0;line-height:1.2}
-.m-price{font-size:25px;font-weight:800;color:var(--tx)}
-.m-box{
-  background:var(--surface2);border:1px solid var(--ln);border-radius:13px;padding:12px 14px;
-  display:flex;flex-direction:column;gap:6px;
-}
-.m-box small{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--gd);font-weight:700}
-.m-box p{margin:0;font-size:13.5px;line-height:1.45;color:var(--tx)}
-.m-actions{display:flex;flex-direction:column;gap:8px;margin-top:auto;padding-top:6px}
-.m-wa-ask{
-  border:1px solid var(--ln);background:transparent;border-radius:11px;padding:10px;
-  font-size:13px;font-weight:600;cursor:pointer;color:var(--mu);
-}
-.m-wa-ask:hover{border-color:var(--wa);color:var(--wa)}
-
-/* Slide-Over Bag / Checkout Drawer */
-.drawer-bg{
-  position:fixed;inset:0;background:rgba(0,0,0,.62);backdrop-filter:blur(3px);
-  display:none;justify-content:flex-end;z-index:35;
-}
-.drawer-bg.show{display:flex}
-.drawer{
-  background:var(--surface);color:var(--tx);width:100%;max-width:440px;height:100%;
-  display:flex;flex-direction:column;border-left:1px solid var(--ln);
-  box-shadow:-12px 0 40px rgba(0,0,0,.3);
-}
-.d-head{
-  padding:16px 18px;border-bottom:1px solid var(--ln);
-  display:flex;align-items:center;justify-content:space-between;
-}
-.d-head h2{margin:0;font-size:17px;font-weight:800}
-.d-body{padding:16px 18px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:15px}
-.bag-list{display:flex;flex-direction:column;gap:10px}
-.bag-item{
-  display:flex;gap:11px;align-items:center;padding:10px;
-  border:1px solid var(--ln);border-radius:13px;background:var(--surface2);
-}
-.bag-item img{width:56px;height:56px;border-radius:9px;object-fit:cover;background:#fff;flex:0 0 auto}
-.bag-item-info{flex:1;min-width:0}
-.bag-item-info b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bag-item-info span{font-size:12.5px;color:var(--mu)}
-.bag-mini-qty{display:flex;align-items:center;gap:6px;border:1px solid var(--ln);border-radius:8px;background:var(--surface)}
-.bag-mini-qty button{border:0;background:none;width:28px;height:28px;cursor:pointer;font-weight:700;font-size:16px}
-.bag-mini-qty em{font-style:normal;font-size:13px;font-weight:700}
-
-.upsell-tip{
-  padding:10px 13px;border-radius:11px;font-size:12.5px;line-height:1.4;
-  border:1px dashed var(--gd);background:var(--gd-soft);color:var(--tx);display:none;
-}
-.upsell-tip.show{display:block}
-.disc-line{
-  display:none;justify-content:space-between;font-size:13px;font-weight:700;color:var(--wa);
-}
-.disc-line.show{display:flex}
-
-.form-sec{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--ln);padding-top:14px}
-.form-sec label.lbl{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mu)}
-.inp{
-  width:100%;padding:10px 12px;border:1px solid var(--ln);border-radius:10px;
-  background:var(--surface2);font-size:14px;outline:none;
-}
-.inp:focus{border-color:var(--gd)}
-.seg{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
-.seg3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.seg-btn{
-  padding:9px 8px;border:1px solid var(--ln);border-radius:10px;background:var(--surface2);
-  font-size:12.5px;font-weight:600;cursor:pointer;text-align:center;
-}
-.seg-btn.on{border-color:var(--gd);background:var(--gd-soft);color:var(--gd);font-weight:700}
-
-.gift-box{
-  display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:12px;
-  border:1px solid var(--gd-bd);background:var(--gd-soft);cursor:pointer;font-size:13px;font-weight:600;
-}
-.gift-box input{width:17px;height:17px;accent-color:var(--gd)}
-
-.d-foot{
-  padding:14px 18px calc(14px + env(safe-area-inset-bottom,0px));
-  border-top:1px solid var(--ln);background:var(--surface);display:flex;flex-direction:column;gap:8px;
-}
-.tot-row{display:flex;justify-content:space-between;align-items:baseline}
-.tot-row span{font-size:13px;color:var(--mu)}
-.tot-row b{font-size:21px;font-weight:800}
-.wa-submit{
-  width:100%;background:var(--wa);color:#fff;border:0;border-radius:12px;
-  padding:14px;font-size:15px;font-weight:800;cursor:pointer;
-}
-.clr-bag{border:0;background:none;color:var(--mu);font-size:12px;text-decoration:underline;cursor:pointer;align-self:center}
-
-footer{text-align:center;color:var(--mu);font-size:12px;padding:18px 14px 28px;border-top:1px solid var(--ln);margin-top:16px}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>SZ Perfumes &amp; Presentes – Catálogo Oficial</title>
+  <link rel="stylesheet" href="css/loja.css">
 </head>
 <body>
 
-<header class="hero">
-  <div class="topbar">
-    <div class="status"><span class="dot"></span>Atendimento Online</div>
-    <div class="top-actions">
-      <button class="icon-btn" id="themeBtn" title="Alternar tema" aria-label="Alternar tema">🌗</button>
-      <button class="icon-btn" id="favTopBtn">♡ Favoritos <span class="badge-num" id="favCnt">0</span></button>
-      <button class="icon-btn" id="bagTopBtn">🛍️ Sacola <span class="badge-num" id="bagCnt">0</span></button>
-    </div>
-  </div>
-
-  <div class="brand-center">
-    <div class="emblem">
-      <svg viewBox="0 0 100 100" fill="none" stroke-width="2.2" aria-hidden="true">
-        <circle cx="50" cy="50" r="46"/><circle cx="50" cy="50" r="41.5"/>
-        <rect x="41" y="22" width="18" height="6" rx="1.5"/>
-        <rect x="45" y="28" width="10" height="5"/>
-        <rect x="34" y="33" width="32" height="36" rx="6"/>
-        <rect x="42" y="42" width="16" height="16" rx="2"/>
-      </svg>
-    </div>
-    <h1>SZ PERFUMES &amp; PRESENTES</h1>
-    <p class="brand-sub">Perfumaria Árabe Importada, Marcas Nacionais, Body Splashes &amp; Presentes</p>
-  </div>
-
-  <div class="trust-row">
-    <span class="trust-pill">✦ Perfumes Originais</span>
-    <button type="button" class="trust-pill cta" id="heroBsBtn">🌸 Body Splash: 3 por R$ 100 →</button>
-    <span class="trust-pill">🎁 Opção para Presente</span>
-    <span class="trust-pill">💠 Pix &amp; Cartão</span>
-    <button class="trust-pill cta" id="consultBtn">💬 Ajuda para escolher no WhatsApp</button>
-  </div>
-</header>
-
-<div class="nav-wrap">
-  <div class="nav-in">
-    <div class="search-row">
-      <div class="search-box">
-        <input id="q" type="search" placeholder="Buscar perfume, marca, linha ou nota (ex: una, luna, malbec, baunilha)…" aria-label="Buscar">
-        <button class="clear-q" id="clearQ" aria-label="Limpar busca">✕</button>
+  <!-- Cabeçalho & Identidade da Loja -->
+  <header class="hero">
+    <div class="topbar">
+      <div class="status"><span class="dot"></span>Atendimento Online</div>
+      <div class="top-actions">
+        <button class="icon-btn" id="themeBtn" title="Alternar tema" aria-label="Alternar tema">🌗</button>
+        <button class="icon-btn" id="favTopBtn">♡ Favoritos <span class="badge-num" id="favCnt">0</span></button>
+        <button class="icon-btn" id="bagTopBtn">🛍️ Sacola <span class="badge-num" id="bagCnt">0</span></button>
       </div>
-      <div class="f-drop" id="fDrop">
-        <button type="button" class="f-btn" id="fBtn" aria-expanded="false">
-          <span>Filtros</span>
-          <span class="f-badge" id="fBadge" style="display:none">0</span>
-          <span class="f-chev">▾</span>
-        </button>
-        <div class="f-panel" id="fPanel">
-          <div class="f-field">
-            <label for="fCat">Categoria</label>
-            <select id="fCat" class="f-sel"></select>
-          </div>
-          <div class="f-field">
-            <label for="fBrand">Marca</label>
-            <select id="fBrand" class="f-sel"></select>
-          </div>
-          <div class="f-field">
-            <label for="gSel">Gênero</label>
-            <select id="gSel" class="f-sel">
-              <option value="Todos">Todos os gêneros</option>
-              <option value="Feminino">Feminino</option>
-              <option value="Masculino">Masculino</option>
-              <option value="Compartilhável">Compartilhável</option>
-            </select>
-          </div>
-          <div class="f-field">
-            <label for="s">Ordenar por</label>
-            <select id="s" class="f-sel">
-              <option value="d">Separado por Marca (Padrão)</option>
-              <option value="l">Menor preço (por marca)</option>
-              <option value="h">Maior preço (por marca)</option>
-              <option value="a">A–Z (por marca)</option>
-              <option value="lg">Menor preço (geral)</option>
-            </select>
-          </div>
-          <div class="f-actions">
-            <button type="button" class="f-clear" id="fReset">Limpar filtros</button>
-            <button type="button" class="f-apply" id="fApply">Pronto</button>
+    </div>
+
+    <div class="brand-center">
+      <div class="emblem">
+        <svg viewBox="0 0 100 100" fill="none" stroke-width="2.2" aria-hidden="true">
+          <circle cx="50" cy="50" r="46"/><circle cx="50" cy="50" r="41.5"/>
+          <rect x="41" y="22" width="18" height="6" rx="1.5"/>
+          <rect x="45" y="28" width="10" height="5"/>
+          <rect x="34" y="33" width="32" height="36" rx="6"/>
+          <rect x="42" y="42" width="16" height="16" rx="2"/>
+        </svg>
+      </div>
+      <h1>SZ PERFUMES &amp; PRESENTES</h1>
+      <p class="brand-sub">Perfumaria Árabe Importada, Marcas Nacionais, Miniaturas, Body Splashes &amp; Presentes</p>
+    </div>
+
+    <div class="trust-row">
+      <span class="trust-pill">✦ Perfumes Originais</span>
+      <button type="button" class="trust-pill cta" id="heroBsBtn">🌸 Body Splash: 3 por R$ 100 →</button>
+      <span class="trust-pill">🎁 Opção para Presente</span>
+      <span class="trust-pill">💠 Pix &amp; Cartão</span>
+      <button type="button" class="trust-pill cta" id="consultBtn">💬 Ajuda para escolher no WhatsApp</button>
+    </div>
+  </header>
+
+  <!-- Barra Fixa de Busca & Filtros -->
+  <div class="nav-wrap">
+    <div class="nav-in">
+      <div class="search-row">
+        <div class="search-box">
+          <input id="q" type="search" placeholder="Buscar perfume, marca, linha ou nota (ex: una, luna, malbec, baunilha)…" aria-label="Buscar">
+          <button class="clear-q" id="clearQ" aria-label="Limpar busca">✕</button>
+        </div>
+
+        <div class="f-drop" id="fDrop">
+          <button type="button" class="f-btn" id="fBtn" aria-expanded="false">
+            <span>Filtros</span>
+            <span class="f-badge" id="fBadge">0</span>
+            <span class="f-chev">▾</span>
+          </button>
+          <div class="f-panel" id="fPanel">
+            <div class="f-field">
+              <label for="fCat">Categoria</label>
+              <select id="fCat" class="f-sel"></select>
+            </div>
+            <div class="f-field">
+              <label for="fBrand">Marca</label>
+              <select id="fBrand" class="f-sel"></select>
+            </div>
+            <div class="f-field">
+              <label for="gSel">Gênero</label>
+              <select id="gSel" class="f-sel">
+                <option value="Todos">Todos os gêneros</option>
+                <option value="Feminino">Feminino</option>
+                <option value="Masculino">Masculino</option>
+                <option value="Compartilhável">Compartilhável</option>
+              </select>
+            </div>
+            <div class="f-field">
+              <label for="s">Ordenar por</label>
+              <select id="s" class="f-sel">
+                <option value="d">Separado por Marca (Padrão)</option>
+                <option value="l">Menor preço (por marca)</option>
+                <option value="h">Maior preço (por marca)</option>
+                <option value="a">A–Z (por marca)</option>
+                <option value="lg">Menor preço (geral)</option>
+              </select>
+            </div>
+            <div class="f-actions">
+              <button type="button" class="f-clear" id="fReset">Limpar filtros</button>
+              <button type="button" class="f-apply" id="fApply">Pronto</button>
+            </div>
           </div>
         </div>
       </div>
     </div>
   </div>
-</div>
 
-<div class="combo-banner" id="comboBanner">
-  <div>🌸 <b>Promoção Body Splash 200ml:</b> R$ 35,00 cada ou leve <b>3 por R$ 100,00</b> (pode misturar fragrâncias — desconto automático na sacola!)</div>
-  <button type="button" class="combo-prog" id="comboProg" title="Clique para ver os Body Splashes disponíveis">0/3 para fechar combo →</button>
-</div>
-
-<div class="res-meta">
-  <span id="resCount"></span>
-  <span>Toque no item para abrir a ficha olfativa</span>
-</div>
-
-<main id="showcase"></main>
-
-<footer>
-  <b>SZ Perfumes &amp; Presentes</b> · Catálogo separado por marca &amp; categoria<br>
-  Preços sujeitos a alteração · Consulte disponibilidade pelo WhatsApp ·
-  <a href="admin.html" style="color:var(--gd);text-decoration:none;font-weight:600">Área do Lojista</a>
-</footer>
-
-<div id="bar-cart">
-  <div class="bar-info">
-    <span id="barItems">0 itens na sacola</span>
-    <b id="barTotal">R$ 0,00</b>
+  <!-- Banner Interativo do Combo Body Splash -->
+  <div class="combo-banner" id="comboBanner">
+    <div>🌸 <b>Promoção Body Splash 200ml:</b> R$ 35,00 cada ou leve <b>3 por R$ 100,00</b> (pode misturar fragrâncias — desconto automático na sacola!)</div>
+    <button type="button" class="combo-prog" id="comboProg" title="Clique para ver os Body Splashes disponíveis">0/3 para fechar combo →</button>
   </div>
-  <button class="bar-open" id="openDrawerBtn">Ver Sacola &amp; Finalizar →</button>
-</div>
 
-<!-- Modal de Detalhes / Ficha Olfativa -->
-<div class="overlay" id="detailModal" role="dialog" aria-modal="true">
-  <div class="modal-card" id="modalCard">
-    <button class="m-close" id="closeModal" aria-label="Fechar">✕</button>
-    <div class="m-pic"><img id="mImg" alt=""></div>
-    <div class="m-body">
-      <div class="m-badges" id="mBadges"></div>
-      <h3 class="m-title" id="mName"></h3>
-      <div class="m-price" id="mPrice"></div>
-      <div class="m-box">
-        <small>Família Olfativa</small>
-        <p id="mFam"></p>
-      </div>
-      <div class="m-box">
-        <small>Notas &amp; Inspiração</small>
-        <p id="mNotes"></p>
-      </div>
-      <div class="m-actions">
-        <div id="mActionSlot"></div>
-        <button class="m-wa-ask" id="mAskWa">💬 Tirar dúvida sobre este item no WhatsApp</button>
-      </div>
-    </div>
+  <!-- Contador de Resultados & Vitrine -->
+  <div class="res-meta">
+    <span id="resCount"></span>
+    <span>Toque no item para abrir a ficha olfativa</span>
   </div>
-</div>
 
-<!-- Sacola Lateral (Checkout Drawer) -->
-<div class="drawer-bg" id="drawerBg" role="dialog" aria-modal="true">
-  <div class="drawer">
-    <div class="d-head">
-      <h2>🛍️ Sua Sacola</h2>
-      <button class="icon-btn" id="closeDrawer">Fechar ✕</button>
+  <main id="showcase"></main>
+
+  <footer>
+    <b>SZ Perfumes &amp; Presentes</b> · Catálogo separado por marca &amp; categoria<br>
+    Preços sujeitos a alteração · Consulte disponibilidade pelo WhatsApp ·
+    <a href="admin.html" class="footer-link">Área do Lojista</a>
+  </footer>
+
+  <!-- Barra Flutuante da Sacola -->
+  <div id="bar-cart">
+    <div class="bar-info">
+      <span id="barItems">0 itens na sacola</span>
+      <b id="barTotal">R$ 0,00</b>
     </div>
-    <div class="d-body">
-      <div class="bag-list" id="bagList"></div>
-      <div class="upsell-tip" id="upsellTip"></div>
+    <button class="bar-open" id="openDrawerBtn">Ver Sacola &amp; Finalizar →</button>
+  </div>
 
-      <label class="gift-box">
-        <input type="checkbox" id="chkGift">
-        <span>🎁 É para presente! Incluir embalagem especial</span>
-      </label>
-
-      <div class="form-sec">
-        <label class="lbl" for="cliName">Seu Nome</label>
-        <input class="inp" id="cliName" type="text" placeholder="Como podemos te chamar?">
-
-        <label class="lbl">Como prefere receber?</label>
-        <div class="seg" id="segDelivery">
-          <button type="button" class="seg-btn on" data-v="Entrega">🛵 Entrega</button>
-          <button type="button" class="seg-btn" data-v="Retirada / Combinar">🏪 Retirada / Combinar</button>
+  <!-- Modal de Detalhes / Ficha Olfativa -->
+  <div class="overlay" id="detailModal" role="dialog" aria-modal="true">
+    <div class="modal-card" id="modalCard">
+      <button class="m-close" id="closeModal" aria-label="Fechar">✕</button>
+      <div class="m-pic"><img id="mImg" alt=""></div>
+      <div class="m-body">
+        <div class="m-badges" id="mBadges"></div>
+        <h3 class="m-title" id="mName"></h3>
+        <div class="m-price" id="mPrice"></div>
+        <div class="m-box">
+          <small>Família Olfativa</small>
+          <p id="mFam"></p>
         </div>
-        <input class="inp" id="cliAddr" type="text" placeholder="Seu bairro ou endereço (opcional)">
-
-        <label class="lbl">Forma de Pagamento</label>
-        <div class="seg3" id="segPay">
-          <button type="button" class="seg-btn on" data-v="Pix">💠 Pix</button>
-          <button type="button" class="seg-btn" data-v="Cartão">💳 Cartão</button>
-          <button type="button" class="seg-btn" data-v="Dinheiro">💵 Dinheiro</button>
+        <div class="m-box">
+          <small>Notas &amp; Inspiração</small>
+          <p id="mNotes"></p>
         </div>
-
-        <label class="lbl" for="cliObs">Observações (opcional)</label>
-        <input class="inp" id="cliObs" type="text" placeholder="Ex: recado para cartão, dúvida de parcelamento…">
+        <div class="m-actions">
+          <div id="mActionSlot"></div>
+          <button class="m-wa-ask" id="mAskWa">💬 Tirar dúvida sobre este item no WhatsApp</button>
+        </div>
       </div>
-    </div>
-    <div class="d-foot">
-      <div class="disc-line" id="discLine">
-        <span>🎉 Combo Body Splash (3 por R$ 100)</span>
-        <span id="discVal">- R$ 0,00</span>
-      </div>
-      <div class="tot-row">
-        <span>Total do pedido</span>
-        <b id="drawerTotal">R$ 0,00</b>
-      </div>
-      <button class="wa-submit" id="sendOrderBtn">Enviar Pedido no WhatsApp</button>
-      <button class="clr-bag" id="clearBagBtn">Esvaziar sacola</button>
     </div>
   </div>
-</div>
 
-<script>
-var PHONE = "5586921401507";
-
-/* Metadados de cada Marca para cabeçalho visual exclusivo e separação em blocos */
-var BRAND_META = {
-  "Lattafa":        { order: 1, color: "#c9a35e", kicker: "🕌 Perfumaria Árabe Original · Importado", title: "Lattafa Perfumes" },
-  "Rasasi":         { order: 2, color: "#c9a35e", kicker: "🕌 Perfumaria Árabe Original · Importado", title: "Rasasi Perfumes" },
-  "Al Wataniah":    { order: 3, color: "#c9a35e", kicker: "🕌 Perfumaria Árabe Original · Importado", title: "Al Wataniah" },
-  "Natura":         { order: 4, color: "#d96b27", kicker: "🌿 Perfumaria Nacional Oficial", title: "Natura" },
-  "O Boticário":    { order: 5, color: "#1f7a54", kicker: "💚 Perfumaria Nacional Oficial", title: "O Boticário" },
-  "Eudora":         { order: 6, color: "#7a358a", kicker: "💜 Perfumaria Nacional Oficial", title: "Eudora" },
-  "Brand & Arabic": { order: 7, color: "#c44569", kicker: "🌸 Linha Corporal 200ml · Combo 3 por R$ 100,00", title: "Body Splash — Brand & Arabic Collection" }
-};
-
-/* [nome, preco, marca, promo, img, categoria, genero, volume, familia, notas] */
-var D = [
-  /* === LATTAFA (Árabes Originais) === */
-  ["Asad Tradicional", 299.9, "Lattafa", 0, "img/asad-tradicional.jpg", "Árabes", "Masculino", "100ml · EDP", "Oriental Especiado", "Pimenta preta, tabaco, abacaxi, café, baunilha, âmbar e madeiras nobres"],
-  ["Asad Bourbon", 349.9, "Lattafa", 0, "img/asad-bourbon.jpg", "Árabes", "Masculino", "100ml · EDP", "Oriental Especiado Gourmand", "Ameixa Mirabelle, pimenta rosa, lavanda, cacau, noz-moscada e baunilha Bourbon"],
-
-  /* === RASASI (Árabes Originais) === */
-  ["Hawas Black", 299.9, "Rasasi", 0, "img/hawas-black.jpg", "Árabes", "Masculino", "100ml · EDP", "Chypre Amadeirado Frutal", "Abacaxi, bergamota, toranja, cedro, patchouli, âmbar e musgo de carvalho"],
-
-  /* === AL WATANIAH (Árabes Originais) === */
-  ["Sabah Al Ward Delilah", 260, "Al Wataniah", 0, "img/sabah-al-ward-delilah.jpg", "Árabes", "Feminino", "100ml · EDP", "Floral Frutal Gourmand", "Bergamota, lichia, frutas vermelhas, flores brancas, marshmallow, baunilha cremosa e almíscar"],
-
-  /* === NATURA (Organizado por linhas: Una · Alta Perfumaria · Essencial · Homem · Luna · Ília · Kaiak · Humor) === */
-  ["Una Tradicional", 330, "Natura", 0, "img/una-tradicional.jpg", "Perfumes", "Feminino", "75ml · Deo Parfum", "Adocicado Intenso", "Morango, amora, rosa damascena, pralinê, ganache, sândalo e musk"],
-  ["Una Infinito", 330, "Natura", 0, "img/una-infinito.jpg", "Perfumes", "Feminino", "75ml · Deo Parfum", "Adocicado Intenso", "Ameixa negra, mandarina, gardênia, jasmim, cumaru e notas amadeiradas"],
-  ["Una Celebrar", 330, "Natura", 0, "img/una-celebrar.jpg", "Perfumes", "Feminino", "75ml · Deo Parfum", "Adocicado Floral", "Frutas luminosas, flor de laranjeira, paramela, cacau e baunilha cremosa"],
-  ["Natura Aura Alba", 330, "Natura", 0, "img/natura-aura-alba.jpg", "Perfumes", "Feminino", "75ml · EDP", "Floral Luminoso", "Lichia, flor do mel, óleo natural de Rosa Alba da Bulgária, sândalo e patchouli"],
-  ["Natura Ekos Pedra", 330, "Natura", 0, "img/natura-ekos-pedra.jpg", "Perfumes", "Compartilhável", "50ml · EDP", "Amadeirado Mineral", "Resina de breu-branco amazônico, acordes minerais, especiarias e sândalo"],
-  ["Essencial Atrai", 279.9, "Natura", 0, "img/essencial-atrai.jpg", "Perfumes", "Feminino", "100ml · Deo Parfum", "Floral Sensual", "Pimenta rosa, framboesa, rosa, acorde de chocolate ruby, baunilha e sândalo"],
-  ["Essencial Sentir", 279.9, "Natura", 0, "img/essencial-sentir.jpg", "Perfumes", "Masculino", "100ml · Deo Parfum", "Amadeirado Aromático", "Bergamota, lavanda, piper brasileiro, noz-moscada, sândalo e cedro"],
-  ["Natura Homem Cor.agio Elixir", 329.9, "Natura", 0, "img/coragio-elixir.jpg", "Perfumes", "Masculino", "100ml · Deo Parfum", "Amadeirado Ambarado", "Bergamota, especiarias frias, couro encorpado, ládano, priprioca e âmbar"],
-  ["Natura Homem Sagaz", 244.9, "Natura", 0, "img/natura-homem-sagaz.jpg", "Perfumes", "Masculino", "100ml · Deo Parfum", "Amadeirado Especiado", "Mandarina verde, cipreste, pimenta preta, ameixa negra, cacau e âmbar"],
-  ["Luna Tradicional", 186.9, "Natura", 0, "img/luna-tradicional.jpg", "Perfumes", "Feminino", "75ml · Colônia", "Chypre Frutal", "Frutas vermelhas, maçã, rosa, jasmim, violeta, cedro e patchouli"],
-  ["Luna Intenso", 219.9, "Natura", 0, "img/luna-intenso.jpg", "Perfumes", "Feminino", "50ml · Deo Parfum", "Chypre Intenso", "Pêssego, groselha preta, rosa negra, patchouli puro, baunilha e sândalo"],
-  ["Luna Absoluta", 186.9, "Natura", 0, "img/luna-absoluta.jpg", "Perfumes", "Feminino", "75ml · Colônia", "Chypre Adocicado", "Orquídea negra, ameixa, framboesa, rosa, cacau, folha de violeta e patchouli"],
-  ["Luna Marcante", 186.9, "Natura", 0, "img/luna-marcante.jpg", "Perfumes", "Feminino", "75ml · Colônia", "Chypre Floral", "Pimenta rosa, flor de íris, jasmim, ishpink, sândalo e patchouli"],
-  ["Luna Liberdade", 186.9, "Natura", 0, "img/luna-liberdade.jpg", "Perfumes", "Feminino", "75ml · Colônia", "Chypre Frutal", "Maçã cristalizada, framboesa, buquê floral, baunilha cremosa e patchouli"],
-  ["Luna Nuit", 186, "Natura", 0, "img/luna-nuit.jpg", "Perfumes", "Feminino", "75ml · Colônia", "Chypre Adocicado", "Frutas escuras, jasmim noturno, especiarias suaves, patchouli e âmbar"],
-  ["Natura Ília Ser", 199.9, "Natura", 0, "img/natura-ilia-ser.jpg", "Perfumes", "Feminino", "50ml · Deo Parfum", "Floral Intenso", "Lavanda, bergamota, rosa, jasmim, baunilha de Madagascar, benjoim e âmbar"],
-  ["Natura Ília Plena", 199.9, "Natura", 0, "img/natura-ilia-plena.jpg", "Perfumes", "Feminino", "50ml · Deo Parfum", "Floral Adocicado", "Rosa upcycling, pataqueira da biodiversidade brasileira, musk cremoso e cedro"],
-  ["Natura Kaiak Aventura", 169.9, "Natura", 0, "img/natura-kaiak-aventura.jpg", "Perfumes", "Masculino", "100ml · Colônia", "Aromático Cítrico", "Bergamota, mandarina, notas aquosas, pimenta preta, muguet, sândalo e musk"],
-  ["Natura Humor da Minha Vida", 99.9, "Natura", 1, "img/natura-humor-da-minha-vida.jpg", "Perfumes", "Feminino", "75ml · Colônia", "Floral Frutal Gourmand", "Maçã do amor caramelizada, bergamota, pimenta rosa, rosa, âmbar e baunilha"],
-  ["Natura Humor Envolve", 165, "Natura", 0, "img/natura-humor-envolve.jpg", "Perfumes", "Compartilhável", "75ml · Colônia", "Floral Ambarado", "Cítricos vibrantes, aldeídos, flor de laranjeira, madeiras quentes, âmbar e musk"],
-  ["Natura Humor a Dois", 145, "Natura", 0, "img/natura-humor-a-dois.jpg", "Perfumes", "Masculino", "75ml · Colônia", "Amadeirado Especiado", "Bergamota, pimenta preta, gengibre, violeta, vetiver, cedro e âmbar"],
-
-  /* === O BOTICÁRIO (Organizado por linhas: Malbec · Botica 214 · Arbo · Egeo · Floratta) === */
-  ["Malbec Eau de Parfum", 279.9, "O Boticário", 0, "img/malbec-eau-de-parfum.jpg", "Perfumes", "Masculino", "90ml · EDP", "Amadeirado Intenso", "Álcool vínico em carvalho francês, couro de Grasse, especiarias, baunilha e patchouli"],
-  ["Malbec Tradicional 100ml", 279.9, "O Boticário", 0, "img/malbec-tradicional-100ml.jpg", "Perfumes", "Masculino", "100ml · Colônia", "Amadeirado Seco", "Notas vínicas, lima da Pérsia, cedro da Virgínia, carvalho, patchouli, musgo e âmbar"],
-  ["Botica 214 Sevilla Dorada", 249.9, "O Boticário", 0, "img/botica-214-sevilla-dorada.jpg", "Perfumes", "Compartilhável", "90ml · EDP", "Fougère Cítrico Aromático", "Toranja, flor de laranjeira de Sevilha, sálvia, cedro e âmbar dourado"],
-  ["Arbo", 189.9, "O Boticário", 0, "img/arbo.jpg", "Perfumes", "Masculino", "100ml · Colônia", "Fougère Fresco", "Acorde ar da montanha, hortelã, folha de laranjeira, artemísia, sândalo e musgo"],
-  ["Egeo Dolce", 164.9, "O Boticário", 0, "img/egeo-dolce.jpg", "Perfumes", "Feminino", "90ml · Colônia", "Oriental Gourmand", "Marshmallow, sorvete de framboesa, algodão-doce, anis, baunilha e fava tonka"],
-  ["Egeo Red", 164.9, "O Boticário", 0, "img/egeo-red.jpg", "Perfumes", "Compartilhável", "90ml · Colônia", "Floriental Amadeirado", "Rum, frutas vermelhas, pimenta rosa, flor de chocolate, sândalo e baunilha"],
-  ["Floratta Flores Secretas", 160, "O Boticário", 0, "img/floratta-flores-secretas.jpg", "Perfumes", "Feminino", "75ml · Colônia", "Floral Frutal", "Acorde de figo, toranja, maçã vermelha, frésia, flor de figo, pêssego e âmbar"],
-
-  /* === EUDORA === */
-  ["Eudora Absolu", 244.9, "Eudora", 0, "img/eudora-absolu.jpg", "Perfumes", "Feminino", "75ml · EDP", "Chypre Amadeirado Intenso", "Licor de ameixa, frutas silvestres, peônia negra, rosa, âmbar dourado e patchouli"],
-  ["Eudora Lyra Happy", 179.9, "Eudora", 0, "img/eudora-lyra-happy.jpg", "Perfumes", "Feminino", "75ml · Colônia", "Chypre Frutal", "Framboesa, pêra, bergamota, gardênia, Acorde Glow, cashmere, patchouli e baunilha"],
-  ["Eudora Imensi Alive", 159.9, "Eudora", 0, "img/eudora-imensi-alive.jpg", "Perfumes", "Feminino", "100ml · Colônia", "Floriental Frutal", "Pêssego, mandarina, orquídea tailandesa, ylang-ylang, baunilha e sândalo"],
-  ["Eudora Magnific Pink Peônia", 144.9, "Eudora", 0, "img/eudora-magnific-pink-peonia.jpg", "Perfumes", "Feminino", "75ml · Colônia", "Floral Gourmand", "Toranja, pêra fresca, acorde Pink Peônia, pétalas florais, maçã caramelizada e baunilha"],
-  ["Eudora Kiss Me Again", 109.9, "Eudora", 0, "img/eudora-kiss-me-again.jpg", "Perfumes", "Feminino", "50ml · Colônia", "Floriental Gourmand", "Maçã pink, ameixa em calda, flor de laranjeira, caramelo e pink marshmallow"],
-  ["Eudora Club 6 Spotlight", 150, "Eudora", 0, "img/eudora-club-6-spotlight.jpg", "Perfumes", "Masculino", "95ml · Colônia", "Oriental Especiado", "Acorde Gold Oud, canela, especiarias quentes, âmbar dourado, sândalo e baunilha"],
-
-  /* === BODY SPLASH 200ml (Brand & Arabic Collection) === */
-  ["Body Splash Good Girl", 35, "Brand & Arabic", 1, "img/bs-good-girl.jpg", "Body Splash", "Feminino", "200ml · Body Splash", "Floral Oriental Adocicado", "Body Brand Collection · Inspiração Good Girl (amêndoa, café, jasmim, cacau, fava tonka e baunilha)"],
-  ["Body Splash Fakhar Rose", 35, "Brand & Arabic", 1, "img/bs-fakhar-rose.jpg", "Body Splash", "Feminino", "200ml · Body Splash", "Floral Oriental Árabe", "Body Arabic Collection · Inspiração Fakhar Rose Lattafa (romã, lírio, tuberosa, peônia, baunilha e almíscar)"],
-  ["Body Splash Sabah Al Ward", 35, "Brand & Arabic", 1, "img/bs-sabah-al-ward.jpg", "Body Splash", "Feminino", "200ml · Body Splash", "Floral Ambarado Árabe", "Body Arabic Collection · Inspiração Sabah Al Ward (pimenta rosa, flor de laranjeira, cacau e baunilha)"],
-  ["Body Splash Angel Mugler", 35, "Brand & Arabic", 1, "img/bs-angel-mugler.jpg", "Body Splash", "Feminino", "200ml · Body Splash", "Oriental Gourmand", "Body Brand Collection · Inspiração Angel Mugler (frutas vermelhas, algodão-doce, caramelo, baunilha e patchouli)"],
-  ["Body Splash Ferrari Black", 35, "Brand & Arabic", 1, "img/bs-ferrari-black.jpg", "Body Splash", "Masculino", "200ml · Body Splash", "Aromático Amadeirado", "Body Brand Collection · Inspiração Ferrari Black (maçã, ameixa, bergamota, canela, cedro e baunilha)"],
-  ["Body Splash Phantom", 35, "Brand & Arabic", 1, "img/bs-phantom.jpg", "Body Splash", "Masculino", "200ml · Body Splash", "Aromático Cítrico Cremoso", "Body Brand Collection · Inspiração Phantom Paco Rabanne (limão siciliano, lavanda cremosa, baunilha e vetiver)"],
-  ["Body Splash Erba Pura", 35, "Brand & Arabic", 1, "img/bs-erba-pura.jpg", "Body Splash", "Compartilhável", "200ml · Body Splash", "Frutal Cítrico Almiscarado", "Body Brand Collection · Inspiração Erba Pura (laranja siciliana, frutas mediterrâneas, almíscar branco e âmbar)"]
-];
-
-var cart = {}, favs = {}, curCat = "Todos", curBrand = "Todas", curGen = "Todos", activeIdx = null;
-var deliveryMode = "Entrega", payMode = "Pix";
-var $ = function(id){ return document.getElementById(id); };
-
-try {
-  var savedFavs = JSON.parse(localStorage.getItem("sz_favs") || "{}");
-  if (savedFavs && typeof savedFavs === "object") favs = savedFavs;
-} catch(e){}
-
-function saveFavs(){
-  try { localStorage.setItem("sz_favs", JSON.stringify(favs)); } catch(e){}
-}
-
-function money(v){ return "R$ " + v.toFixed(2).replace(".", ","); }
-function norm(s){ return (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f.]/g, ""); }
-
-function calcTotals(){
-  var n = 0, rawSum = 0, bsQty = 0;
-  for (var k in cart){
-    if (!D[k] || cart[k] <= 0) continue;
-    var q = cart[k];
-    n += q;
-    rawSum += q * D[k][1];
-    if (D[k][5] === "Body Splash") bsQty += q;
-  }
-  var combos = Math.floor(bsQty / 3);
-  var disc = combos * 5;
-  return { n: n, rawSum: rawSum, bsQty: bsQty, combos: combos, disc: disc, total: rawSum - disc };
-}
-
-var CAT_DEF = [
-  { id: "Todos", label: "✨ Todos", always: true },
-  { id: "Árabes", label: "🕌 Perfumes Árabes", cls: "arab" },
-  { id: "Perfumes", label: "🧴 Perfumes Nacionais" },
-  { id: "Body Splash", label: "🌸 Body Splash" },
-  { id: "Miniaturas", label: "💎 Miniaturas" },
-  { id: "Ofertas", label: "🔥 Ofertas" },
-  { id: "Favoritos", label: "❤️ Favoritos", always: true }
-];
-
-function catCount(cid){
-  if (cid === "Todos") return D.length;
-  if (cid === "Ofertas") return D.filter(function(d){ return d[3]; }).length;
-  if (cid === "Favoritos") return Object.keys(favs).filter(function(k){ return favs[k] && D[k]; }).length;
-  return D.filter(function(d){ return d[5] === cid; }).length;
-}
-
-function syncFilterMenus(){
-  $("favCnt").textContent = catCount("Favoritos");
-
-  var catSel = $("fCat");
-  catSel.innerHTML = "";
-  CAT_DEF.forEach(function(c){
-    var n = catCount(c.id);
-    if (!c.always && n === 0) return;
-    var opt = document.createElement("option");
-    opt.value = c.id;
-    opt.textContent = (c.id === "Todos" ? "Todas as categorias" : c.label) + " (" + n + ")";
-    if (curCat === c.id) opt.selected = true;
-    catSel.appendChild(opt);
-  });
-
-  var counts = {};
-  D.forEach(function(d, idx){
-    var inCat = curCat === "Todos" || (curCat === "Ofertas" ? d[3] : curCat === "Favoritos" ? favs[idx] : d[5] === curCat);
-    if (inCat) counts[d[2]] = (counts[d[2]] || 0) + 1;
-  });
-
-  var bNames = Object.keys(counts).sort(function(a, b){
-    var oa = BRAND_META[a] ? BRAND_META[a].order : 99;
-    var ob = BRAND_META[b] ? BRAND_META[b].order : 99;
-    return oa - ob;
-  });
-
-  if (curBrand !== "Todas" && !counts[curBrand]) curBrand = "Todas";
-
-  var brSel = $("fBrand");
-  brSel.innerHTML = '<option value="Todas">Todas as marcas</option>';
-  bNames.forEach(function(br){
-    var opt = document.createElement("option");
-    opt.value = br;
-    opt.textContent = br + " (" + counts[br] + ")";
-    if (curBrand === br) opt.selected = true;
-    brSel.appendChild(opt);
-  });
-
-  var activeCount = (curCat !== "Todos" ? 1 : 0) + (curBrand !== "Todas" ? 1 : 0) +
-                    ($("gSel").value !== "Todos" ? 1 : 0) + ($("s").value !== "d" ? 1 : 0);
-  var badge = $("fBadge");
-  badge.textContent = activeCount;
-  badge.style.display = activeCount > 0 ? "inline-flex" : "none";
-  $("fBtn").className = "f-btn" + (activeCount > 0 ? " active" : "");
-}
-
-var onlyAvailBS = false;
-
-function goToAvailableBodySplashes(){
-  closeDrawer();
-  curCat = "Body Splash";
-  curBrand = "Todas";
-  $("gSel").value = "Todos";
-  $("q").value = "";
-  onlyAvailBS = true;
-  syncFilterMenus();
-  draw();
-  var targetEl = $("showcase");
-  if (targetEl){
-    targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
-    var firstSec = targetEl.querySelector(".brand-sec");
-    if (firstSec){
-      firstSec.classList.add("sec-highlight");
-      setTimeout(function(){ firstSec.classList.remove("sec-highlight"); }, 1000);
-    }
-  }
-}
-
-function updateComboBanner(){
-  var st = calcTotals();
-  var show = curCat === "Todos" || curCat === "Body Splash" || curCat === "Ofertas" || st.bsQty > 0;
-  $("comboBanner").className = show ? "combo-banner show" : "combo-banner";
-  var rem = st.bsQty % 3;
-  var btn = $("comboProg");
-  var dots = '<span class="combo-dots">' +
-    '<i class="' + (rem >= 1 || (st.combos > 0 && rem === 0) ? 'on' : '') + '"></i>' +
-    '<i class="' + (rem >= 2 || (st.combos > 0 && rem === 0) ? 'on' : '') + '"></i>' +
-    '<i class="' + (st.combos > 0 && rem === 0 ? 'on' : '') + '"></i>' +
-    '</span>';
-
-  btn.className = "combo-prog" + (rem === 2 ? " almost" : "");
-  if (st.combos > 0 && rem === 0){
-    btn.innerHTML = "🎉 " + st.combos + "x Combo ativo (-" + money(st.disc) + ") · Ver mais →";
-  } else if (rem === 2){
-    btn.innerHTML = dots + " 2/3 · Falta só +1! Escolher →";
-  } else if (rem === 1){
-    btn.innerHTML = dots + " 1/3 · Escolher +2 →";
-  } else {
-    btn.innerHTML = dots + " 0/3 para fechar combo · Ver opções →";
-  }
-}
-
-function createCard(x){
-  var c = document.createElement("article");
-  c.className = "card" + (x.cat === "Árabes" ? " arab-card" : "");
-  var q = cart[x.i] || 0;
-  var isFav = !!favs[x.i];
-
-  var outStock = x.stock === false;
-  var badgeHtml = outStock ? '<span class="tag-badge" style="background:#555;color:#fff">Esgotado</span>' :
-                  x.cat === "Body Splash" ? '<span class="tag-badge tag-combo">🔥 3 por R$ 100</span>' :
-                  x.pr ? '<span class="tag-badge tag-promo">🔥 Oferta</span>' :
-                  x.cat === "Árabes" ? '<span class="tag-badge tag-arab">🕌 Árabe Original</span>' : '';
-
-  var comboNote = x.cat === "Body Splash" ? '<div class="sub-combo">Combo: leve 3 por R$ 100,00</div>' : '';
-  var oldHtml = x.old && x.old > x.p ? '<span style="font-size:12px;color:var(--mu);text-decoration:line-through;margin-right:6px">' + money(x.old) + '</span>' : '';
-
-  c.innerHTML =
-    '<div class="pic" data-open="1">' +
-      '<button class="fav-btn' + (isFav ? ' on' : '') + '" data-fav="1" aria-label="Favoritar">' + (isFav ? '♥' : '♡') + '</button>' +
-      badgeHtml +
-      '<img src="' + x.im + '" alt="' + x.n + '" loading="lazy" decoding="async"' + (outStock ? ' style="filter:grayscale(65%);opacity:.75"' : '') + '>' +
-      '<span class="vol-pill">' + x.vol + '</span>' +
-    '</div>' +
-    '<div class="info">' +
-      '<div class="meta-top"><span class="br">' + x.b + '</span><span class="gen">' + x.gen + '</span></div>' +
-      '<div class="nm" data-open="1">' + x.n + '</div>' +
-      '<div class="fam">' + x.fam + '</div>' +
-      '<div class="price-row"><span>' + oldHtml + '<span class="pr">' + money(x.p) + '</span></span><span class="det-link" data-open="1">Ver notas →</span></div>' +
-      comboNote +
-      (outStock ? '<button class="btn-add" disabled style="opacity:.45;cursor:not-allowed">Indisponível</button>' :
-       q ? '<div class="qty"><button data-a="-">−</button><b>' + q + '</b><button data-a="+">+</button></div>'
-         : '<button class="btn-add" data-add="1">+ Adicionar à sacola</button>') +
-    '</div>';
-
-  c.onclick = function(e){
-    if (e.target.closest("[data-fav]")){
-      if (favs[x.i]) delete favs[x.i]; else favs[x.i] = 1;
-      saveFavs(); syncFilterMenus(); draw(); return;
-    }
-    if (e.target.closest("[data-open]")){
-      openDetail(x.i); return;
-    }
-    if (e.target.closest("[data-add]")){
-      cart[x.i] = 1; updateBagUI(); draw(); return;
-    }
-    var a = e.target.getAttribute("data-a");
-    if (a === "+"){ cart[x.i] = q + 1; updateBagUI(); draw(); }
-    else if (a === "-"){ if (q > 1) cart[x.i] = q - 1; else delete cart[x.i]; updateBagUI(); draw(); }
-  };
-  return c;
-}
-
-function sortItems(arr, ord){
-  if (ord === "l" || ord === "lg") arr.sort(function(a,b){ return a.p - b.p; });
-  else if (ord === "h") arr.sort(function(a,b){ return b.p - a.p; });
-  else if (ord === "a") arr.sort(function(a,b){ return a.n.localeCompare(b.n); });
-  return arr;
-}
-
-function draw(){
-  updateComboBanner();
-  var qRaw = $("q").value.trim();
-  $("clearQ").style.display = qRaw ? "block" : "none";
-  var t = norm(qRaw), ord = $("s").value;
-  curGen = $("gSel").value;
-
-  var L = D.map(function(d, i){
-    return { i:i, n:d[0], p:d[1], b:d[2], pr:d[3], im:d[4], cat:d[5], gen:d[6], vol:d[7], fam:d[8], notes:d[9], stock:d[10] !== false, old:d[11] || null };
-  }).filter(function(x){
-    var okCat = curCat === "Todos" || (curCat === "Ofertas" ? x.pr : curCat === "Favoritos" ? !!favs[x.i] : x.cat === curCat);
-    var okBr = curBrand === "Todas" || x.b === curBrand;
-    var okGen = curGen === "Todos" || x.gen === curGen;
-    var okStock = !onlyAvailBS || x.stock !== false;
-    var okQ = !t || norm(x.n + " " + x.b + " " + x.cat + " " + x.gen + " " + x.fam + " " + x.notes).indexOf(t) > -1;
-    return okCat && okBr && okGen && okStock && okQ;
-  });
-
-  var parts = [];
-  if (curCat !== "Todos") parts.push(curCat + (onlyAvailBS ? " (Disponíveis)" : ""));
-  if (curBrand !== "Todas") parts.push(curBrand);
-  if (curGen !== "Todos") parts.push(curGen);
-  var baseTxt = L.length + (L.length === 1 ? " item exibido" : " itens exibidos");
-  $("resCount").innerHTML = baseTxt + (parts.length ? ' · <b>' + parts.join(" · ") + '</b> <button type="button" class="reset-inline" id="inlineReset">Limpar ✕</button>' : '');
-  var ir = $("inlineReset");
-  if (ir) ir.onclick = resetFilters;
-
-  var host = $("showcase");
-  host.innerHTML = "";
-  if (!L.length){
-    host.innerHTML = '<div class="empty">Nenhum item encontrado com esses filtros.<br><br><button class="icon-btn" id="resetAllBtn">Limpar todos os filtros</button></div>';
-    var rb = $("resetAllBtn");
-    if (rb) rb.onclick = resetFilters;
-    return;
-  }
-
-  /* Modo global sem separar marcas apenas se o cliente escolher explicitamente "lg" */
-  if (ord === "lg"){
-    var flatSec = document.createElement("section");
-    flatSec.className = "brand-sec";
-    var fg = document.createElement("div");
-    fg.className = "sec-grid";
-    sortItems(L.slice(), "lg").forEach(function(x){ fg.appendChild(createCard(x)); });
-    flatSec.appendChild(fg);
-    host.appendChild(flatSec);
-    return;
-  }
-
-  /* Agrupamento estrito por Marca em blocos visuais independentes */
-  var byBrand = {};
-  L.forEach(function(x){
-    if (!byBrand[x.b]) byBrand[x.b] = [];
-    byBrand[x.b].push(x);
-  });
-
-  var brandOrder = Object.keys(byBrand).sort(function(a, b){
-    var oa = BRAND_META[a] ? BRAND_META[a].order : 99;
-    var ob = BRAND_META[b] ? BRAND_META[b].order : 99;
-    return oa - ob;
-  });
-
-  brandOrder.forEach(function(br){
-    var meta = BRAND_META[br] || { color: "#a88242", kicker: "Perfumaria", title: br };
-    var groupItems = sortItems(byBrand[br], ord);
-
-    var sec = document.createElement("section");
-    sec.className = "brand-sec";
-
-    var head = document.createElement("div");
-    head.className = "sec-head";
-    head.style.borderLeftColor = meta.color;
-    head.innerHTML =
-      '<div class="sec-title-wrap">' +
-        '<span class="sec-kicker">' + meta.kicker + '</span>' +
-        '<h2 class="sec-title">' + meta.title + '</h2>' +
-      '</div>' +
-      '<span class="sec-cnt">' + groupItems.length + (groupItems.length === 1 ? ' item' : ' itens') + '</span>';
-
-    var grid = document.createElement("div");
-    grid.className = "sec-grid";
-    groupItems.forEach(function(x){ grid.appendChild(createCard(x)); });
-
-    sec.appendChild(head);
-    sec.appendChild(grid);
-    host.appendChild(sec);
-  });
-}
-
-function openDetail(idx){
-  activeIdx = idx;
-  var d = D[idx];
-  $("mImg").src = d[4];
-  $("mImg").alt = d[0];
-  $("mName").textContent = d[0];
-  $("mPrice").innerHTML = money(d[1]) + (d[5] === "Body Splash" ? ' <small style="font-size:13px;color:var(--gd);font-weight:700">· 3 por R$ 100,00</small>' : '');
-  $("mFam").textContent = d[8];
-  $("mNotes").textContent = d[9];
-
-  var bHtml = '<span class="m-pill gold">' + d[2] + '</span>' +
-              '<span class="m-pill">' + d[7] + '</span>' +
-              '<span class="m-pill">' + d[6] + '</span>';
-  if (d[5] === "Árabes") bHtml += '<span class="m-pill gold">🕌 Importado 100% Original</span>';
-  if (d[5] === "Body Splash") bHtml += '<span class="m-pill gold">🔥 Promoção 3 por R$ 100</span>';
-  else if (d[3]) bHtml += '<span class="m-pill" style="background:var(--pr);color:#fff">🔥 Em Oferta</span>';
-  $("mBadges").innerHTML = bHtml;
-
-  renderModalAction();
-  $("detailModal").className = "overlay show";
-}
-
-function renderModalAction(){
-  if (activeIdx === null) return;
-  var q = cart[activeIdx] || 0;
-  var slot = $("mActionSlot");
-  if (!q){
-    slot.innerHTML = '<button class="btn-add" id="mAddBtn" style="padding:13px;font-size:14.5px">+ Adicionar à Sacola</button>';
-    $("mAddBtn").onclick = function(){ cart[activeIdx] = 1; updateBagUI(); renderModalAction(); draw(); };
-  } else {
-    slot.innerHTML = '<div class="qty"><button id="mMinus">−</button><b>' + q + ' na sacola</b><button id="mPlus">+</button></div>';
-    $("mMinus").onclick = function(){ if (q > 1) cart[activeIdx] = q - 1; else delete cart[activeIdx]; updateBagUI(); renderModalAction(); draw(); };
-    $("mPlus").onclick = function(){ cart[activeIdx] = q + 1; updateBagUI(); renderModalAction(); draw(); };
-  }
-}
-
-$("mAskWa").onclick = function(){
-  if (activeIdx === null) return;
-  var d = D[activeIdx];
-  var msg = "Olá, SZ Perfumes & Presentes! Gostaria de tirar uma dúvida sobre *" + d[0] + "* (" + d[2] + " — " + money(d[1]) + "). Está disponível?";
-  window.open("https://wa.me/" + PHONE + "?text=" + encodeURIComponent(msg), "_blank");
-};
-
-$("closeModal").onclick = function(){ $("detailModal").className = "overlay"; };
-$("detailModal").onclick = function(e){ if (e.target === $("detailModal")) $("detailModal").className = "overlay"; };
-
-function updateBagUI(){
-  var st = calcTotals();
-  $("bagCnt").textContent = st.n;
-  $("bar-cart").className = st.n ? "show" : "";
-  $("barItems").textContent = st.n + (st.n === 1 ? " item na sacola" : " itens na sacola") + (st.disc > 0 ? " · Combo aplicado!" : "");
-  $("barTotal").textContent = money(st.total);
-  $("drawerTotal").textContent = money(st.total);
-
-  $("discLine").className = st.disc > 0 ? "disc-line show" : "disc-line";
-  $("discVal").textContent = "− " + money(st.disc);
-
-  var rem = st.bsQty % 3;
-  var tip = $("upsellTip");
-  tip.style.cursor = "pointer";
-  tip.onclick = goToAvailableBodySplashes;
-  if (rem === 2){
-    tip.innerHTML = "💡 <b>Falta só +1 Body Splash</b> para fechar o combo de <b>3 por R$ 100,00</b> (sai por +R$ 30)! <u style='color:var(--gd);font-weight:700'>Escolher agora →</u>";
-    tip.className = "upsell-tip show";
-  } else if (rem === 1){
-    tip.innerHTML = "💡 Adicione mais <b>2 Body Splashes</b> para ativar a promoção <b>3 por R$ 100,00</b>! <u style='color:var(--gd);font-weight:700'>Ver disponíveis →</u>";
-    tip.className = "upsell-tip show";
-  } else {
-    tip.className = "upsell-tip";
-  }
-
-  updateComboBanner();
-  renderBagList();
-}
-
-function renderBagList(){
-  var list = $("bagList");
-  list.innerHTML = "";
-  var keys = Object.keys(cart).filter(function(k){ return cart[k] > 0 && D[k]; });
-  if (!keys.length){
-    list.innerHTML = '<div class="empty" style="padding:24px">Sua sacola está vazia.<br>Adicione seus itens favoritos para fazer o pedido!</div>';
-    return;
-  }
-  keys.forEach(function(k){
-    var d = D[k], q = cart[k];
-    var row = document.createElement("div");
-    row.className = "bag-item";
-    row.innerHTML =
-      '<img src="' + d[4] + '" alt="' + d[0] + '">' +
-      '<div class="bag-item-info"><b>' + d[0] + '</b><span>' + d[2] + ' · ' + money(d[1] * q) + '</span></div>' +
-      '<div class="bag-mini-qty"><button data-act="-">−</button><em>' + q + '</em><button data-act="+">+</button></div>';
-    row.onclick = function(e){
-      var act = e.target.getAttribute("data-act");
-      if (act === "+"){ cart[k] = q + 1; updateBagUI(); draw(); }
-      else if (act === "-"){ if (q > 1) cart[k] = q - 1; else delete cart[k]; updateBagUI(); draw(); }
-    };
-    list.appendChild(row);
-  });
-}
-
-function openDrawer(){ renderBagList(); $("drawerBg").className = "drawer-bg show"; }
-function closeDrawer(){ $("drawerBg").className = "drawer-bg"; }
-
-$("openDrawerBtn").onclick = openDrawer;
-$("bagTopBtn").onclick = openDrawer;
-$("closeDrawer").onclick = closeDrawer;
-$("drawerBg").onclick = function(e){ if (e.target === $("drawerBg")) closeDrawer(); };
-
-function resetFilters(){
-  curCat = "Todos";
-  curBrand = "Todas";
-  onlyAvailBS = false;
-  $("gSel").value = "Todos";
-  $("s").value = "d";
-  $("q").value = "";
-  syncFilterMenus();
-  draw();
-}
-
-$("comboProg").onclick = goToAvailableBodySplashes;
-$("heroBsBtn").onclick = goToAvailableBodySplashes;
-
-$("favTopBtn").onclick = function(){
-  onlyAvailBS = false;
-  curCat = curCat === "Favoritos" ? "Todos" : "Favoritos";
-  curBrand = "Todas";
-  syncFilterMenus(); draw();
-};
-
-$("consultBtn").onclick = function(){
-  var msg = "Olá, SZ Perfumes & Presentes! Vim pelo catálogo online e queria uma indicação de perfume/presente.";
-  window.open("https://wa.me/" + PHONE + "?text=" + encodeURIComponent(msg), "_blank");
-};
-
-function setupSeg(id, cb){
-  var el = $(id);
-  el.onclick = function(e){
-    var btn = e.target.closest(".seg-btn");
-    if (!btn) return;
-    Array.from(el.querySelectorAll(".seg-btn")).forEach(function(b){ b.className = "seg-btn"; });
-    btn.className = "seg-btn on";
-    cb(btn.getAttribute("data-v"));
-  };
-}
-setupSeg("segDelivery", function(v){
-  deliveryMode = v;
-  $("cliAddr").style.display = v === "Entrega" ? "block" : "none";
-});
-setupSeg("segPay", function(v){ payMode = v; });
-
-$("sendOrderBtn").onclick = function(){
-  var keys = Object.keys(cart).filter(function(k){ return cart[k] > 0 && D[k]; });
-  if (!keys.length){ alert("Adicione pelo menos 1 item na sacola antes de enviar."); return; }
-
-  var st = calcTotals();
-  var lines = ["Olá, *SZ Perfumes & Presentes*! Gostaria de fazer este pedido pelo catálogo:\n"];
-  keys.forEach(function(k){
-    var d = D[k], q = cart[k], sub = d[1] * q;
-    lines.push("• " + q + "x *" + d[0] + "* (" + d[2] + ") — " + money(sub));
-  });
-  if (st.disc > 0){
-    lines.push("\n🎉 *Promoção Combo Body Splash (3 por R$ 100):* -" + money(st.disc));
-  }
-  lines.push("\n*Total:* " + money(st.total));
-
-  var name = $("cliName").value.trim();
-  var addr = $("cliAddr").value.trim();
-  var obs = $("cliObs").value.trim();
-  var isGift = $("chkGift").checked;
-
-  lines.push("\n*Detalhes do atendimento:*");
-  if (name) lines.push("👤 Cliente: " + name);
-  lines.push("📦 Recebimento: " + deliveryMode + (deliveryMode === "Entrega" && addr ? " (" + addr + ")" : ""));
-  lines.push("💳 Pagamento: " + payMode);
-  if (isGift) lines.push("🎁 *Embalagem especial para presente*");
-  if (obs) lines.push("📝 Obs: " + obs);
-  lines.push("\nPode confirmar a disponibilidade?");
-
-  /* Registra o pedido no Supabase em segundo plano (nao bloqueia o WhatsApp) */
-  if (window.SZ_CONFIG && window.SZ_CONFIG.SUPABASE_URL && window.SZ_CONFIG.SUPABASE_PUBLISHABLE_KEY){
-    var orderItems = keys.map(function(k){
-      var d = D[k], q = cart[k];
-      return { name: d[0], brand: d[2], qty: q, unit_price: d[1], subtotal: Number((d[1] * q).toFixed(2)) };
-    });
-    try {
-      fetch(window.SZ_CONFIG.SUPABASE_URL + "/rest/v1/orders", {
-        method: "POST",
-        keepalive: true,
-        headers: {
-          "Content-Type": "application/json",
-          "apikey": window.SZ_CONFIG.SUPABASE_PUBLISHABLE_KEY,
-          "Prefer": "return=minimal"
-        },
-        body: JSON.stringify({
-          customer_name: name,
-          delivery_mode: deliveryMode,
-          address: deliveryMode === "Entrega" ? addr : "",
-          payment_method: payMode,
-          is_gift: isGift,
-          notes: obs,
-          items: orderItems,
-          discount: Number(st.disc.toFixed(2)),
-          total: Number(st.total.toFixed(2)),
-          status: "novo"
-        })
-      }).catch(function(){});
-    } catch(e){}
-  }
-
-  window.open("https://wa.me/" + PHONE + "?text=" + encodeURIComponent(lines.join("\n")), "_blank");
-};
-
-$("clearBagBtn").onclick = function(){ cart = {}; updateBagUI(); draw(); closeDrawer(); };
-$("clearQ").onclick = function(){ $("q").value = ""; draw(); $("q").focus(); };
-$("q").oninput = draw;
-
-$("fBtn").onclick = function(e){
-  e.stopPropagation();
-  var open = $("fDrop").classList.toggle("open");
-  $("fBtn").setAttribute("aria-expanded", open ? "true" : "false");
-};
-$("fPanel").onclick = function(e){ e.stopPropagation(); };
-document.addEventListener("click", function(){
-  $("fDrop").classList.remove("open");
-  $("fBtn").setAttribute("aria-expanded", "false");
-});
-
-$("fCat").onchange = function(){
-  onlyAvailBS = false;
-  curCat = $("fCat").value;
-  curBrand = "Todas";
-  syncFilterMenus();
-  draw();
-};
-$("fBrand").onchange = function(){
-  curBrand = $("fBrand").value;
-  syncFilterMenus();
-  draw();
-};
-$("gSel").onchange = function(){ syncFilterMenus(); draw(); };
-$("s").onchange = function(){ syncFilterMenus(); draw(); };
-$("fReset").onclick = function(){ resetFilters(); $("fDrop").classList.remove("open"); };
-$("fApply").onclick = function(){ $("fDrop").classList.remove("open"); };
-
-$("themeBtn").onclick = function(){
-  var root = document.documentElement;
-  var cur = root.getAttribute("data-theme");
-  var isDark = cur === "dark" || (!cur && window.matchMedia && window.matchMedia("(prefers-color-scheme:dark)").matches);
-  root.setAttribute("data-theme", isDark ? "light" : "dark");
-};
-
-document.addEventListener("keydown", function(e){
-  if (e.key === "Escape"){ $("detailModal").className = "overlay"; closeDrawer(); $("fDrop").classList.remove("open"); }
-});
-
-function loadFromSupabase(){
-  if (!window.SZ_CONFIG || !window.SZ_CONFIG.SUPABASE_URL || !window.SZ_CONFIG.SUPABASE_PUBLISHABLE_KEY) return;
-  var url = window.SZ_CONFIG.SUPABASE_URL + "/rest/v1/products?is_active=eq.true&order=sort_order.asc,id.asc";
-  fetch(url, {
-    headers: { "apikey": window.SZ_CONFIG.SUPABASE_PUBLISHABLE_KEY }
-  }).then(function(r){
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    return r.json();
-  }).then(function(rows){
-    if (!Array.isArray(rows) || !rows.length) return;
-    D = rows.map(function(p){
-      return [
-        p.name,
-        Number(p.price),
-        p.brand,
-        p.is_promo ? 1 : 0,
-        p.image_url,
-        p.category,
-        p.gender || "Compartilhável",
-        p.volume || "",
-        p.family || "",
-        p.notes || "",
-        p.in_stock !== false,
-        p.old_price ? Number(p.old_price) : null
-      ];
-    });
-    syncFilterMenus();
-    updateBagUI();
-    draw();
-  }).catch(function(){ /* mantem catalogo local em caso de offline */ });
-}
-
-syncFilterMenus();
-updateBagUI();
-draw();
-loadFromSupabase();
-</script>
+  <!-- Gaveta Lateral da Sacola & Checkout -->
+  <div class="drawer-bg" id="drawerBg" role="dialog" aria-modal="true">
+    <div class="drawer">
+      <div class="d-head">
+        <h2>🛍️ Sua Sacola</h2>
+        <button class="icon-btn" id="closeDrawer">Fechar ✕</button>
+      </div>
+
+      <div class="d-body">
+        <div class="bag-list" id="bagList"></div>
+        <div class="upsell-tip" id="upsellTip"></div>
+
+        <label class="gift-box">
+          <input type="checkbox" id="chkGift">
+          <span>🎁 É para presente! Incluir embalagem especial</span>
+        </label>
+
+        <div class="form-sec">
+          <label class="lbl" for="cliName">Seu Nome</label>
+          <input class="inp" id="cliName" type="text" placeholder="Como podemos te chamar?">
+
+          <label class="lbl">Como prefere receber?</label>
+          <div class="seg" id="segDelivery">
+            <button type="button" class="seg-btn on" data-v="Entrega">🛵 Entrega</button>
+            <button type="button" class="seg-btn" data-v="Retirada / Combinar">🏪 Retirada / Combinar</button>
+          </div>
+          <input class="inp" id="cliAddr" type="text" placeholder="Seu bairro ou endereço (opcional)">
+
+          <label class="lbl">Forma de Pagamento</label>
+          <div class="seg3" id="segPay">
+            <button type="button" class="seg-btn on" data-v="Pix">💠 Pix</button>
+            <button type="button" class="seg-btn" data-v="Cartão">💳 Cartão</button>
+            <button type="button" class="seg-btn" data-v="Dinheiro">💵 Dinheiro</button>
+          </div>
+
+          <label class="lbl" for="cliObs">Observações (opcional)</label>
+          <input class="inp" id="cliObs" type="text" placeholder="Ex: recado para cartão, dúvida de parcelamento…">
+        </div>
+      </div>
+
+      <div class="d-foot">
+        <div class="disc-line" id="discLine">
+          <span>🎉 Combo Body Splash (3 por R$ 100)</span>
+          <span id="discVal">- R$ 0,00</span>
+        </div>
+        <div class="tot-row">
+          <span>Total do pedido</span>
+          <b id="drawerTotal">R$ 0,00</b>
+        </div>
+        <button class="wa-submit" id="sendOrderBtn">Enviar Pedido no WhatsApp</button>
+        <button class="clr-bag" id="clearBagBtn">Esvaziar sacola</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts Modulares -->
+  <script src="js/config.js" defer></script>
+  <script src="js/catalogo-dados.js" defer></script>
+  <script src="js/loja.js" defer></script>
 </body>
 </html>

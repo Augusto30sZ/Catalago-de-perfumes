@@ -1,617 +1,197 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Admin · SZ Perfumes &amp; Presentes</title>
-<script src="supabase-config.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
-<style>
-:root{
-  --bg:#f8f5ef;--bg2:#efe9de;--surface:#ffffff;--surface2:#faf8f4;
-  --tx:#171513;--mu:#6e675f;--ln:#e5ddd0;
-  --gd:#a88242;--gd-soft:rgba(168,130,66,.12);--gd-bd:rgba(168,130,66,.35);
-  --ac:#171513;--ac-tx:#ffffff;--ok:#199e52;--err:#c0392b;--warn:#d97706;
-}
-@media (prefers-color-scheme:dark){
-  :root{
-    --bg:#11100f;--bg2:#1b1916;--surface:#1c1a17;--surface2:#24211d;
-    --tx:#f5f0e8;--mu:#a0988c;--ln:#2f2b26;
-    --gd:#d8b574;--gd-soft:rgba(216,181,116,.13);--gd-bd:rgba(216,181,116,.35);
-    --ac:#f5f0e8;--ac-tx:#121110;--ok:#22b360;--err:#e55346;--warn:#f59e0b;
-  }
-}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding-bottom:64px}
-button,input,select,textarea{font:inherit;color:inherit}
-
-/* Login Screen */
-.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
-.login-card{
-  width:100%;max-width:400px;background:var(--surface);border:1px solid var(--ln);
-  border-radius:18px;padding:28px 24px;display:flex;flex-direction:column;gap:14px;
-  box-shadow:0 16px 40px rgba(0,0,0,.1);
-}
-.login-card h1{margin:0;font-size:20px;letter-spacing:.1em;text-align:center}
-.login-card p{margin:0;font-size:13px;color:var(--mu);text-align:center}
-
-/* Header */
-header{
-  position:sticky;top:0;z-index:10;background:var(--surface);border-bottom:1px solid var(--ln);
-  padding:12px 16px;
-}
-.h-in{max-width:1080px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.h-brand{display:flex;align-items:center;gap:10px}
-.h-brand b{font-size:15px;letter-spacing:.08em}
-.h-brand span{font-size:11.5px;color:var(--gd);font-weight:700;background:var(--gd-soft);padding:3px 9px;border-radius:99px}
-.h-actions{display:flex;gap:8px;align-items:center}
-
-.btn{
-  border:1px solid var(--ln);background:var(--surface2);color:var(--tx);
-  padding:8px 13px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;
-  display:inline-flex;align-items:center;gap:6px;
-}
-.btn.primary{background:var(--ac);color:var(--ac-tx);border-color:var(--ac)}
-.btn.gold{background:var(--gd);color:#fff;border-color:var(--gd)}
-.btn.danger{border-color:rgba(192,57,43,.35);color:var(--err)}
-.btn.sm{padding:6px 10px;font-size:12px;border-radius:8px}
-
-/* Container & Tabs */
-.wrap{max-width:1080px;margin:0 auto;padding:16px}
-.tabs{display:flex;gap:8px;margin-bottom:16px;border-bottom:1px solid var(--ln);padding-bottom:12px;flex-wrap:wrap;align-items:center;justify-content:space-between}
-.tab-group{display:flex;gap:8px}
-.tab{
-  padding:9px 16px;border-radius:11px;border:1px solid var(--ln);background:var(--surface);
-  font-size:13.5px;font-weight:700;cursor:pointer;
-}
-.tab.on{background:var(--ac);color:var(--ac-tx);border-color:var(--ac)}
-
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:16px}
-.stat{background:var(--surface);border:1px solid var(--ln);border-radius:13px;padding:13px 15px}
-.stat small{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mu);font-weight:700}
-.stat b{display:block;font-size:22px;margin-top:4px}
-
-.toolbar{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
-.inp{
-  width:100%;padding:10px 12px;border:1px solid var(--ln);border-radius:10px;
-  background:var(--surface);font-size:14px;outline:none;
-}
-.inp:focus{border-color:var(--gd)}
-.toolbar .inp{flex:1 1 200px}
-.toolbar select{padding:10px 12px;border:1px solid var(--ln);border-radius:10px;background:var(--surface);font-size:13.5px}
-
-/* Product Rows */
-.list{display:flex;flex-direction:column;gap:10px}
-.p-row{
-  background:var(--surface);border:1px solid var(--ln);border-radius:14px;padding:12px;
-  display:flex;gap:12px;align-items:center;flex-wrap:wrap;
-}
-.p-row.off{opacity:.55}
-.p-row img{width:62px;height:62px;border-radius:10px;object-fit:cover;background:#fff;border:1px solid var(--ln);flex:0 0 auto}
-.p-meta{flex:1 1 220px;min-width:0}
-.p-meta .top{font-size:11px;font-weight:700;color:var(--gd);text-transform:uppercase;letter-spacing:.08em}
-.p-meta .title{font-size:15px;font-weight:700;margin:2px 0}
-.p-meta .sub{font-size:12.5px;color:var(--mu)}
-.p-price{font-size:16px;font-weight:800;white-space:nowrap}
-.p-ctrl{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-.pill-tog{
-  padding:5px 10px;border-radius:99px;font-size:11.5px;font-weight:700;cursor:pointer;
-  border:1px solid var(--ln);background:var(--surface2);color:var(--mu);
-}
-.pill-tog.ok{background:rgba(25,158,82,.14);color:var(--ok);border-color:rgba(25,158,82,.4)}
-.pill-tog.err{background:rgba(192,57,43,.14);color:var(--err);border-color:rgba(192,57,43,.4)}
-.pill-tog.gold{background:var(--gd-soft);color:var(--gd);border-color:var(--gd-bd)}
-
-/* Orders */
-.o-card{
-  background:var(--surface);border:1px solid var(--ln);border-radius:14px;padding:15px;
-  display:flex;flex-direction:column;gap:10px;
-}
-.o-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--ln);padding-bottom:10px}
-.o-items{display:flex;flex-direction:column;gap:4px;font-size:13.5px}
-.o-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--ln)}
-.st-sel{padding:6px 10px;border-radius:9px;border:1px solid var(--ln);background:var(--surface2);font-size:12.5px;font-weight:700}
-
-/* Modal Form */
-.overlay{
-  position:fixed;inset:0;background:rgba(0,0,0,.65);backdrop-filter:blur(3px);
-  display:none;align-items:center;justify-content:center;padding:14px;z-index:30;
-}
-.overlay.show{display:flex}
-.modal{
-  background:var(--surface);border:1px solid var(--ln);border-radius:18px;
-  width:100%;max-width:560px;max-height:92vh;overflow-y:auto;padding:20px;
-  display:flex;flex-direction:column;gap:12px;
-}
-.modal h2{margin:0;font-size:18px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-@media (max-width:500px){.grid2{grid-template-columns:1fr}}
-.fld{display:flex;flex-direction:column;gap:4px}
-.fld label{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mu)}
-.chk-row{display:flex;gap:16px;flex-wrap:wrap;padding:6px 0}
-.chk-row label{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;cursor:pointer}
-.img-preview-box{display:flex;gap:12px;align-items:center}
-.img-preview-box img{width:76px;height:76px;border-radius:11px;object-fit:cover;background:#fff;border:1px solid var(--ln)}
-.msg{padding:10px 12px;border-radius:10px;font-size:13px;display:none}
-.msg.err{display:block;background:rgba(192,57,43,.14);color:var(--err);border:1px solid rgba(192,57,43,.35)}
-.msg.ok{display:block;background:rgba(25,158,82,.14);color:var(--ok);border:1px solid rgba(25,158,82,.35)}
-.hidden{display:none!important}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Admin · SZ Perfumes &amp; Presentes</title>
+  <link rel="stylesheet" href="css/admin.css">
 </head>
 <body>
 
-<!-- Login View -->
-<div class="login-wrap" id="loginView">
-  <form class="login-card" id="loginForm">
-    <h1>SZ PERFUMES</h1>
-    <p>Painel Administrativo · Entre com sua conta de lojista</p>
-    <div id="loginMsg" class="msg"></div>
-    <div class="fld">
-      <label for="lEmail">E-mail</label>
-      <input id="lEmail" class="inp" type="email" required placeholder="seu@email.com">
-    </div>
-    <div class="fld">
-      <label for="lPass">Senha</label>
-      <input id="lPass" class="inp" type="password" required placeholder="••••••••">
-    </div>
-    <button type="submit" class="btn primary" style="justify-content:center;padding:12px">Entrar no Painel</button>
-    <a href="index.html" class="btn" style="justify-content:center">← Voltar ao Catálogo</a>
-  </form>
-</div>
-
-<!-- Dashboard View -->
-<div id="appView" class="hidden">
-  <header>
-    <div class="h-in">
-      <div class="h-brand">
-        <b>SZ PERFUMES</b>
-        <span>ADMIN</span>
+  <!-- Tela de Login -->
+  <div class="login-wrap" id="loginView">
+    <form class="login-card" id="loginForm">
+      <h1>SZ PERFUMES</h1>
+      <p>Painel Administrativo · Entre com sua conta de lojista</p>
+      <div id="loginMsg" class="msg"></div>
+      <div class="fld">
+        <label for="lEmail">E-mail</label>
+        <input id="lEmail" class="inp" type="email" required placeholder="seu@email.com">
       </div>
-      <div class="h-actions">
-        <a href="index.html" target="_blank" class="btn sm">Ver Loja ↗</a>
-        <button class="btn sm danger" id="logoutBtn">Sair</button>
+      <div class="fld">
+        <label for="lPass">Senha</label>
+        <input id="lPass" class="inp" type="password" required placeholder="••••••••">
       </div>
-    </div>
-  </header>
+      <button type="submit" class="btn primary lg">Entrar no Painel</button>
+      <a href="index.html" class="btn center">← Voltar ao Catálogo</a>
+    </form>
+  </div>
 
-  <div class="wrap">
-    <div class="stats" id="statsRow"></div>
-
-    <div class="tabs">
-      <div class="tab-group">
-        <button class="tab on" id="tabProd">📦 Produtos</button>
-        <button class="tab" id="tabOrders">🛍️ Pedidos</button>
+  <!-- Painel Principal -->
+  <div id="appView" class="hidden">
+    <header>
+      <div class="h-in">
+        <div class="h-brand">
+          <b>SZ PERFUMES</b>
+          <span>ADMIN</span>
+        </div>
+        <div class="h-actions">
+          <a href="index.html" target="_blank" class="btn sm">Ver Loja ↗</a>
+          <button class="btn sm danger" id="logoutBtn">Sair</button>
+        </div>
       </div>
-      <button class="btn gold" id="newProdBtn">+ Novo Produto</button>
-    </div>
+    </header>
 
-    <!-- Products Section -->
-    <div id="secProd">
-      <div class="toolbar">
-        <input id="aSearch" class="inp" type="search" placeholder="Buscar produto ou marca…">
-        <select id="aCat">
-          <option value="Todos">Todas categorias</option>
-          <option value="Árabes">Árabes</option>
-          <option value="Perfumes">Perfumes</option>
-          <option value="Body Splash">Body Splash</option>
-          <option value="Miniaturas">Miniaturas</option>
-        </select>
-      </div>
-      <div class="list" id="prodList"></div>
-    </div>
+    <div class="wrap">
+      <div class="stats" id="statsRow"></div>
 
-    <!-- Orders Section -->
-    <div id="secOrders" class="hidden">
-      <div class="toolbar">
-        <select id="oFilter">
-          <option value="todos">Todos os status</option>
-          <option value="novo">Novos</option>
-          <option value="confirmado">Confirmados</option>
-          <option value="entregue">Entregues</option>
-          <option value="cancelado">Cancelados</option>
-        </select>
-        <button class="btn" id="refreshOrdersBtn">↻ Atualizar pedidos</button>
+      <div class="tabs">
+        <div class="tab-group">
+          <button class="tab on" id="tabProd">📦 Produtos</button>
+          <button class="tab" id="tabOrders">🛍️ Pedidos</button>
+        </div>
+        <button class="btn gold" id="newProdBtn">+ Novo Produto</button>
       </div>
-      <div class="list" id="orderList"></div>
+
+      <!-- Aba de Produtos -->
+      <div id="secProd">
+        <div class="toolbar">
+          <input id="aSearch" class="inp" type="search" placeholder="Buscar produto ou marca…">
+          <select id="aCat">
+            <option value="Todos">Todas categorias</option>
+            <option value="Árabes">Árabes</option>
+            <option value="Perfumes">Perfumes</option>
+            <option value="Miniaturas">Miniaturas</option>
+            <option value="Body Splash">Body Splash</option>
+          </select>
+        </div>
+        <div class="list" id="prodList"></div>
+      </div>
+
+      <!-- Aba de Pedidos -->
+      <div id="secOrders" class="hidden">
+        <div class="toolbar">
+          <select id="oFilter">
+            <option value="todos">Todos os status</option>
+            <option value="novo">Novos</option>
+            <option value="confirmado">Confirmados</option>
+            <option value="entregue">Entregues</option>
+            <option value="cancelado">Cancelados</option>
+          </select>
+          <button class="btn" id="refreshOrdersBtn">↻ Atualizar pedidos</button>
+        </div>
+        <div class="list" id="orderList"></div>
+      </div>
     </div>
   </div>
-</div>
 
-<!-- Product Create/Edit Modal -->
-<div class="overlay" id="prodModal">
-  <form class="modal" id="prodForm">
-    <h2 id="modalTitle">Novo Produto</h2>
-    <div id="formMsg" class="msg"></div>
-    <input type="hidden" id="fId">
+  <!-- Modal de Criação / Edição de Produto -->
+  <div class="overlay" id="prodModal">
+    <form class="modal" id="prodForm">
+      <h2 id="modalTitle">Novo Produto</h2>
+      <div id="formMsg" class="msg"></div>
+      <input type="hidden" id="fId">
 
-    <div class="fld">
-      <label for="fName">Nome do Produto *</label>
-      <input id="fName" class="inp" required placeholder="Ex: Lattafa Yara 100ml">
-    </div>
+      <div class="fld">
+        <label for="fName">Nome do Produto *</label>
+        <input id="fName" class="inp" required placeholder="Ex: Lattafa Yara 100ml">
+      </div>
 
-    <div class="grid2">
-      <div class="fld">
-        <label for="fBrand">Marca *</label>
-        <input id="fBrand" class="inp" list="brandPresets" required placeholder="Ex: Natura, Lattafa…">
-        <datalist id="brandPresets">
-          <option value="Lattafa"><option value="Rasasi"><option value="Al Wataniah">
-          <option value="Natura"><option value="O Boticário"><option value="Eudora">
-          <option value="Brand & Arabic"><option value="Miniaturas">
-        </datalist>
-      </div>
-      <div class="fld">
-        <label for="fCat">Categoria *</label>
-        <select id="fCat" class="inp" required>
-          <option value="Perfumes">Perfumes</option>
-          <option value="Árabes">Árabes</option>
-          <option value="Body Splash">Body Splash</option>
-          <option value="Miniaturas">Miniaturas</option>
-        </select>
-      </div>
-    </div>
-
-    <div class="grid2">
-      <div class="fld">
-        <label for="fPrice">Preço (R$) *</label>
-        <input id="fPrice" class="inp" type="number" step="0.01" min="0" required placeholder="199.90">
-      </div>
-      <div class="fld">
-        <label for="fOldPrice">Preço Antigo (R$ opcional)</label>
-        <input id="fOldPrice" class="inp" type="number" step="0.01" min="0" placeholder="Para mostrar riscado">
-      </div>
-    </div>
-
-    <div class="grid2">
-      <div class="fld">
-        <label for="fGen">Gênero</label>
-        <select id="fGen" class="inp">
-          <option value="Feminino">Feminino</option>
-          <option value="Masculino">Masculino</option>
-          <option value="Compartilhável">Compartilhável</option>
-        </select>
-      </div>
-      <div class="fld">
-        <label for="fVol">Volume / Concentração</label>
-        <input id="fVol" class="inp" placeholder="Ex: 100ml · EDP">
-      </div>
-    </div>
-
-    <div class="grid2">
-      <div class="fld">
-        <label for="fFam">Família Olfativa</label>
-        <input id="fFam" class="inp" placeholder="Ex: Oriental Especiado">
-      </div>
-      <div class="fld">
-        <label for="fOrder">Ordem de exibição</label>
-        <input id="fOrder" class="inp" type="number" value="100">
-      </div>
-    </div>
-
-    <div class="fld">
-      <label for="fNotes">Notas Olfativas / Descrição</label>
-      <textarea id="fNotes" class="inp" rows="2" placeholder="Ex: Baunilha, âmbar, pimenta rosa…"></textarea>
-    </div>
-
-    <div class="fld">
-      <label>Foto do Frasco (enviar do celular/PC ou colar link)</label>
-      <div class="img-preview-box">
-        <img id="fImgPrev" src="" alt="Prévia">
-        <div style="flex:1;display:flex;flex-direction:column;gap:6px">
-          <input id="fFile" type="file" accept="image/jpeg,image/png,image/webp">
-          <input id="fImgUrl" class="inp" placeholder="img/nome.jpg ou https://…">
+      <div class="grid2">
+        <div class="fld">
+          <label for="fBrand">Marca *</label>
+          <input id="fBrand" class="inp" list="brandPresets" required placeholder="Ex: Natura, Lattafa…">
+          <datalist id="brandPresets">
+            <option value="Lattafa">
+            <option value="Rasasi">
+            <option value="Al Wataniah">
+            <option value="Armaf">
+            <option value="Natura">
+            <option value="O Boticário">
+            <option value="Eudora">
+            <option value="Brand & Arabic">
+          </datalist>
+        </div>
+        <div class="fld">
+          <label for="fCat">Categoria *</label>
+          <select id="fCat" class="inp" required>
+            <option value="Perfumes">Perfumes</option>
+            <option value="Árabes">Árabes</option>
+            <option value="Miniaturas">Miniaturas</option>
+            <option value="Body Splash">Body Splash</option>
+          </select>
         </div>
       </div>
-    </div>
 
-    <div class="chk-row">
-      <label><input type="checkbox" id="fStock" checked> Em estoque</label>
-      <label><input type="checkbox" id="fPromo"> Em oferta</label>
-      <label><input type="checkbox" id="fActive" checked> Visível na loja</label>
-    </div>
-
-    <div style="display:flex;gap:8px;justify-content:flex-end;padding-top:6px;border-top:1px solid var(--ln)">
-      <button type="button" class="btn" id="cancelModal">Cancelar</button>
-      <button type="submit" class="btn primary" id="saveProdBtn">Salvar Produto</button>
-    </div>
-  </form>
-</div>
-
-<script>
-const cfg = window.SZ_CONFIG;
-const sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_PUBLISHABLE_KEY);
-const $ = id => document.getElementById(id);
-const money = v => "R$ " + Number(v || 0).toFixed(2).replace(".", ",");
-
-let products = [];
-let orders = [];
-
-function showMsg(el, text, type) {
-  el.textContent = text;
-  el.className = "msg " + type;
-}
-
-async function checkAdminSession() {
-  const { data: { session } } = await sb.auth.getSession();
-  if (!session) {
-    $("loginView").classList.remove("hidden");
-    $("appView").classList.add("hidden");
-    return;
-  }
-  const { data: adm, error } = await sb.from("admins").select("user_id").eq("user_id", session.user.id).maybeSingle();
-  if (error || !adm) {
-    await sb.auth.signOut();
-    $("loginView").classList.remove("hidden");
-    $("appView").classList.add("hidden");
-    showMsg($("loginMsg"), "Esta conta (" + session.user.email + ") ainda não tem permissão de administrador na tabela admins.", "err");
-    return;
-  }
-  $("loginView").classList.add("hidden");
-  $("appView").classList.remove("hidden");
-  await Promise.all([loadProducts(), loadOrders()]);
-}
-
-$("loginForm").onsubmit = async (e) => {
-  e.preventDefault();
-  $("loginMsg").className = "msg";
-  const { error } = await sb.auth.signInWithPassword({
-    email: $("lEmail").value.trim(),
-    password: $("lPass").value
-  });
-  if (error) {
-    showMsg($("loginMsg"), "E-mail ou senha inválidos: " + error.message, "err");
-    return;
-  }
-  await checkAdminSession();
-};
-
-$("logoutBtn").onclick = async () => {
-  await sb.auth.signOut();
-  checkAdminSession();
-};
-
-async function loadProducts() {
-  const { data, error } = await sb.from("products").select("*").order("sort_order", { ascending: true }).order("id", { ascending: true });
-  if (error) { alert("Erro ao carregar produtos: " + error.message); return; }
-  products = data || [];
-  renderStats();
-  renderProducts();
-}
-
-async function loadOrders() {
-  const { data, error } = await sb.from("orders").select("*").order("created_at", { ascending: false }).limit(100);
-  if (error) { alert("Erro ao carregar pedidos: " + error.message); return; }
-  orders = data || [];
-  renderStats();
-  renderOrders();
-}
-
-function renderStats() {
-  const ativos = products.filter(p => p.is_active && p.in_stock).length;
-  const esgotados = products.filter(p => !p.in_stock).length;
-  const novos = orders.filter(o => o.status === "novo").length;
-  const totalVendas = orders.filter(o => o.status !== "cancelado").reduce((a, b) => a + Number(b.total || 0), 0);
-  $("statsRow").innerHTML = `
-    <div class="stat"><small>Produtos Disponíveis</small><b>${ativos} / ${products.length}</b></div>
-    <div class="stat"><small>Esgotados</small><b>${esgotados}</b></div>
-    <div class="stat"><small>Pedidos Novos</small><b>${novos}</b></div>
-    <div class="stat"><small>Total em Pedidos</small><b>${money(totalVendas)}</b></div>
-  `;
-}
-
-function renderProducts() {
-  const q = $("aSearch").value.trim().toLowerCase();
-  const cat = $("aCat").value;
-  const list = products.filter(p => {
-    const okC = cat === "Todos" || p.category === cat;
-    const okQ = !q || (p.name + " " + p.brand + " " + p.category).toLowerCase().includes(q);
-    return okC && okQ;
-  });
-
-  const wrap = $("prodList");
-  if (!list.length) {
-    wrap.innerHTML = '<div style="text-align:center;color:var(--mu);padding:30px">Nenhum produto encontrado.</div>';
-    return;
-  }
-  wrap.innerHTML = "";
-  list.forEach(p => {
-    const row = document.createElement("div");
-    row.className = "p-row" + (!p.is_active ? " off" : "");
-    row.innerHTML = `
-      <img src="${p.image_url}" alt="${p.name}">
-      <div class="p-meta">
-        <div class="top">${p.brand} · ${p.category} · ${p.gender}</div>
-        <div class="title">${p.name}</div>
-        <div class="sub">${p.volume || ""} ${p.family ? "· " + p.family : ""}</div>
-      </div>
-      <div class="p-price">${money(p.price)}</div>
-      <div class="p-ctrl">
-        <button class="pill-tog ${p.in_stock ? "ok" : "err"}" data-tog="in_stock">${p.in_stock ? "● Em estoque" : "✕ Esgotado"}</button>
-        <button class="pill-tog ${p.is_promo ? "gold" : ""}" data-tog="is_promo">🔥 Oferta</button>
-        <button class="pill-tog ${p.is_active ? "ok" : ""}" data-tog="is_active">${p.is_active ? "Visível" : "Oculto"}</button>
-        <button class="btn sm" data-edit="1">Editar</button>
-        <button class="btn sm danger" data-del="1">Excluir</button>
-      </div>
-    `;
-    row.onclick = async (e) => {
-      const tog = e.target.getAttribute("data-tog");
-      if (tog) {
-        const val = !p[tog];
-        const { error } = await sb.from("products").update({ [tog]: val }).eq("id", p.id);
-        if (error) { alert("Erro ao atualizar: " + error.message); return; }
-        p[tog] = val;
-        renderStats();
-        renderProducts();
-      } else if (e.target.getAttribute("data-edit")) {
-        openProdModal(p);
-      } else if (e.target.getAttribute("data-del")) {
-        if (!confirm("Tem certeza que deseja excluir \"" + p.name + "\"?")) return;
-        const { error } = await sb.from("products").delete().eq("id", p.id);
-        if (error) { alert("Erro ao excluir: " + error.message); return; }
-        await loadProducts();
-      }
-    };
-    wrap.appendChild(row);
-  });
-}
-
-function renderOrders() {
-  const f = $("oFilter").value;
-  const list = orders.filter(o => f === "todos" || o.status === f);
-  const wrap = $("orderList");
-  if (!list.length) {
-    wrap.innerHTML = '<div style="text-align:center;color:var(--mu);padding:30px">Nenhum pedido registrado ainda.</div>';
-    return;
-  }
-  wrap.innerHTML = "";
-  list.forEach(o => {
-    const dt = new Date(o.created_at).toLocaleString("pt-BR");
-    const itemsHtml = (o.items || []).map(it => `<div>• ${it.qty}x <b>${it.name}</b> (${it.brand || ""}) — ${money(it.subtotal)}</div>`).join("");
-    const card = document.createElement("div");
-    card.className = "o-card";
-    card.innerHTML = `
-      <div class="o-head">
-        <div>
-          <b>Pedido #${o.id}</b> · ${o.customer_name || "Cliente sem nome"}
-          <div style="font-size:12px;color:var(--mu)">${dt}</div>
+      <div class="grid2">
+        <div class="fld">
+          <label for="fPrice">Preço (R$) *</label>
+          <input id="fPrice" class="inp" type="number" step="0.01" min="0" required placeholder="199.90">
         </div>
-        <select class="st-sel" data-oid="${o.id}">
-          <option value="novo" ${o.status==="novo"?"selected":""}>🟡 Novo</option>
-          <option value="confirmado" ${o.status==="confirmado"?"selected":""}>🔵 Confirmado</option>
-          <option value="entregue" ${o.status==="entregue"?"selected":""}>🟢 Entregue</option>
-          <option value="cancelado" ${o.status==="cancelado"?"selected":""}>🔴 Cancelado</option>
-        </select>
+        <div class="fld">
+          <label for="fOldPrice">Preço Antigo (R$ opcional)</label>
+          <input id="fOldPrice" class="inp" type="number" step="0.01" min="0" placeholder="Para mostrar riscado">
+        </div>
       </div>
-      <div class="o-items">${itemsHtml}</div>
-      <div style="font-size:12.5px;color:var(--mu)">
-        📦 ${o.delivery_mode}${o.address ? " (" + o.address + ")" : ""} · 💳 ${o.payment_method}
-        ${o.is_gift ? " · <b>🎁 Para presente</b>" : ""}
-        ${o.notes ? "<br>📝 " + o.notes : ""}
+
+      <div class="grid2">
+        <div class="fld">
+          <label for="fGen">Gênero</label>
+          <select id="fGen" class="inp">
+            <option value="Feminino">Feminino</option>
+            <option value="Masculino">Masculino</option>
+            <option value="Compartilhável">Compartilhável</option>
+          </select>
+        </div>
+        <div class="fld">
+          <label for="fVol">Volume / Concentração</label>
+          <input id="fVol" class="inp" placeholder="Ex: 100ml · EDP">
+        </div>
       </div>
-      <div class="o-foot">
-        <div>${o.discount > 0 ? '<span style="color:var(--ok);font-size:12px;font-weight:700">Desconto combo: -' + money(o.discount) + '</span>' : ''}</div>
-        <b style="font-size:18px">${money(o.total)}</b>
+
+      <div class="grid2">
+        <div class="fld">
+          <label for="fFam">Família Olfativa</label>
+          <input id="fFam" class="inp" placeholder="Ex: Oriental Especiado">
+        </div>
+        <div class="fld">
+          <label for="fOrder">Ordem de exibição</label>
+          <input id="fOrder" class="inp" type="number" value="100">
+        </div>
       </div>
-    `;
-    card.querySelector(".st-sel").onchange = async (e) => {
-      const st = e.target.value;
-      const { error } = await sb.from("orders").update({ status: st }).eq("id", o.id);
-      if (error) { alert("Erro ao mudar status: " + error.message); return; }
-      o.status = st;
-      renderStats();
-    };
-    wrap.appendChild(card);
-  });
-}
 
-function openProdModal(p) {
-  $("formMsg").className = "msg";
-  $("fFile").value = "";
-  if (p) {
-    $("modalTitle").textContent = "Editar Produto";
-    $("fId").value = p.id;
-    $("fName").value = p.name;
-    $("fBrand").value = p.brand;
-    $("fCat").value = p.category;
-    $("fPrice").value = p.price;
-    $("fOldPrice").value = p.old_price || "";
-    $("fGen").value = p.gender || "Compartilhável";
-    $("fVol").value = p.volume || "";
-    $("fFam").value = p.family || "";
-    $("fNotes").value = p.notes || "";
-    $("fOrder").value = p.sort_order ?? 100;
-    $("fImgUrl").value = p.image_url || "";
-    $("fImgPrev").src = p.image_url || "";
-    $("fStock").checked = !!p.in_stock;
-    $("fPromo").checked = !!p.is_promo;
-    $("fActive").checked = !!p.is_active;
-  } else {
-    $("modalTitle").textContent = "Novo Produto";
-    $("prodForm").reset();
-    $("fId").value = "";
-    $("fOrder").value = 100;
-    $("fStock").checked = true;
-    $("fActive").checked = true;
-    $("fImgPrev").src = "";
-  }
-  $("prodModal").classList.add("show");
-}
+      <div class="fld">
+        <label for="fNotes">Notas Olfativas / Descrição</label>
+        <textarea id="fNotes" class="inp" rows="2" placeholder="Ex: Baunilha, âmbar, pimenta rosa…"></textarea>
+      </div>
 
-$("fFile").onchange = () => {
-  const f = $("fFile").files[0];
-  if (f) $("fImgPrev").src = URL.createObjectURL(f);
-};
-$("fImgUrl").oninput = () => { $("fImgPrev").src = $("fImgUrl").value.trim(); };
+      <div class="fld">
+        <label>Foto do Frasco (enviar do celular/PC ou colar link)</label>
+        <div class="img-preview-box">
+          <img id="fImgPrev" src="" alt="Prévia">
+          <div class="img-inputs">
+            <input id="fFile" type="file" accept="image/jpeg,image/png,image/webp">
+            <input id="fImgUrl" class="inp" placeholder="img/nome.jpg ou https://…">
+          </div>
+        </div>
+      </div>
 
-$("prodForm").onsubmit = async (e) => {
-  e.preventDefault();
-  const btn = $("saveProdBtn");
-  btn.disabled = true;
-  btn.textContent = "Salvando…";
-  $("formMsg").className = "msg";
+      <div class="chk-row">
+        <label><input type="checkbox" id="fStock" checked> Em estoque</label>
+        <label><input type="checkbox" id="fPromo"> Em oferta</label>
+        <label><input type="checkbox" id="fActive" checked> Visível na loja</label>
+      </div>
 
-  try {
-    let imageUrl = $("fImgUrl").value.trim();
-    const file = $("fFile").files[0];
-    if (file) {
-      const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
-      const slug = $("fName").value.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-");
-      const path = `${slug}-${Date.now()}.${ext}`;
-      const { error: upErr } = await sb.storage.from("product-images").upload(path, file, { upsert: true, contentType: file.type });
-      if (upErr) throw upErr;
-      const { data: pub } = sb.storage.from("product-images").getPublicUrl(path);
-      imageUrl = pub.publicUrl;
-    }
+      <div class="modal-foot">
+        <button type="button" class="btn" id="cancelModal">Cancelar</button>
+        <button type="submit" class="btn primary" id="saveProdBtn">Salvar Produto</button>
+      </div>
+    </form>
+  </div>
 
-    const payload = {
-      name: $("fName").value.trim(),
-      brand: $("fBrand").value.trim(),
-      category: $("fCat").value,
-      price: Number($("fPrice").value),
-      old_price: $("fOldPrice").value ? Number($("fOldPrice").value) : null,
-      gender: $("fGen").value,
-      volume: $("fVol").value.trim(),
-      family: $("fFam").value.trim(),
-      notes: $("fNotes").value.trim(),
-      sort_order: Number($("fOrder").value || 100),
-      image_url: imageUrl,
-      in_stock: $("fStock").checked,
-      is_promo: $("fPromo").checked,
-      is_active: $("fActive").checked
-    };
-
-    const id = $("fId").value;
-    const { error } = id
-      ? await sb.from("products").update(payload).eq("id", Number(id))
-      : await sb.from("products").insert(payload);
-
-    if (error) throw error;
-    $("prodModal").classList.remove("show");
-    await loadProducts();
-  } catch (err) {
-    showMsg($("formMsg"), "Erro ao salvar: " + (err.message || err), "err");
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "Salvar Produto";
-  }
-};
-
-$("newProdBtn").onclick = () => openProdModal(null);
-$("cancelModal").onclick = () => $("prodModal").classList.remove("show");
-$("tabProd").onclick = () => {
-  $("tabProd").classList.add("on"); $("tabOrders").classList.remove("on");
-  $("secProd").classList.remove("hidden"); $("secOrders").classList.add("hidden");
-};
-$("tabOrders").onclick = () => {
-  $("tabOrders").classList.add("on"); $("tabProd").classList.remove("on");
-  $("secOrders").classList.remove("hidden"); $("secProd").classList.add("hidden");
-  loadOrders();
-};
-$("aSearch").oninput = renderProducts;
-$("aCat").onchange = renderProducts;
-$("oFilter").onchange = renderOrders;
-$("refreshOrdersBtn").onclick = loadOrders;
-
-checkAdminSession();
-</script>
+  <!-- Scripts Modulares -->
+  <script src="js/config.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js" defer></script>
+  <script src="js/admin.js" defer></script>
 </body>
 </html>

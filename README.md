@@ -1,9 +1,25 @@
-# SZ Perfumes & Presentes – Catálogo Interativo
+# SZ Perfumes & Presentes – Catálogo Interativo & Admin
 
-Vitrine digital interativa da **SZ Perfumes & Presentes** com envio direto de pedidos pelo WhatsApp.
+Vitrine digital interativa da **SZ Perfumes & Presentes** conectada ao **Supabase** e com fechamento direto de pedidos pelo WhatsApp.
+
+## Estrutura do Projeto
+
+```text
+sz-perfumes/
+├── index.html            # Estrutura HTML da vitrine (loja)
+├── admin.html            # Estrutura HTML do painel do lojista
+├── css/
+│   ├── loja.css          # Estilos, temas claro/escuro e animações da vitrine
+│   └── admin.css         # Estilos do painel administrativo
+├── js/
+│   ├── config.js         # Configurações centrais (Supabase, WhatsApp e regra do combo)
+│   ├── catalogo-dados.js # Metadados de marcas/categorias e catálogo base offline
+│   ├── loja.js           # Busca, filtros, combo interativo, sacola e checkout WhatsApp
+│   └── admin.js          # Login, métricas, CRUD de produtos, upload de fotos e pedidos
+└── img/                  # Fotos locais otimizadas dos frascos
+```
 
 ## Destaques
-- **Separação por Marca & Categoria:** Perfumes Árabes Originais (*Lattafa*, *Rasasi*, *Al Wataniah*), Perfumes Nacionais (*Natura*, *O Boticário*, *Eudora*) e *Body Splash 200ml*.
-- **Promoção Automática na Sacola:** cálculo automático do combo de Body Splash (`3 por R$ 100,00`, permitindo misturar fragrâncias).
-- **Busca Inteligente & Dropdown de Filtros:** pesquisa sem acentos por nome, marca, linha ou notas olfativas, acompanhada de filtro unificado por Categoria, Marca, Gênero e Ordenação.
-- **Ficha Olfativa & Sacola Completa:** visualização detalhada das notas de cada fragrância, lista de favoritos e checkout com opção de presente, entrega/retirada e forma de pagamento via WhatsApp.
+- **Separação Visual por Marca & Linha:** Perfumes Árabes Originais (*Lattafa*, *Rasasi*, *Al Wataniah*), Perfumes Nacionais (*Natura*, *O Boticário*, *Eudora*), *Miniaturas 25ml* e *Body Splash 200ml*.
+- **Combo Interativo na Sacola:** cálculo automático do combo de Body Splash (`3 por R$ 100,00`) e botão de progresso com atalho direto para os disponíveis.
+- **Painel Admin (`admin.html`):** cadastro/edição de produtos, upload de fotos para o Supabase Storage, controle de estoque/ofertas com 1 toque e histórico de pedidos.
