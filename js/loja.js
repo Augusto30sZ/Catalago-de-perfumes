@@ -112,6 +112,9 @@
     updateCartUI();
     renderCatalog();
   }
+  function isComboSplash(item) {
+    return item.category === "Body Splash" && item.brand === "Brand & Arabic";
+  }
 
   function calcCartTotals() {
     var comboCfg = config.COMBO_SPLASH || { SIZE: 3, DISCOUNT_PER_COMBO: 5 };
@@ -126,7 +129,7 @@
 
       count += qty;
       subtotal += qty * item.price;
-      if (item.category === "Body Splash") splashQty += qty;
+      if (isComboSplash(item)) splashQty += qty;
     });
 
     var combos = Math.floor(splashQty / comboCfg.SIZE);
@@ -199,7 +202,7 @@
           "Prefer": "return=minimal"
         },
         body: JSON.stringify(orderPayload)
-      }).catch(function () {});
+      }).catch(function () { });
     } catch (e) { /* envio não bloqueia abertura do WhatsApp */ }
   }
 
@@ -288,7 +291,7 @@
   function goToAvailableBodySplashes() {
     closeCartDrawer();
     state.category = "Body Splash";
-    state.brand = "Todas";
+    state.brand = "Brand & Arabic";
     state.onlyAvailableSplash = true;
     $("gSel").value = "Todos";
     $("q").value = "";
@@ -325,9 +328,9 @@
     var hasClosedCombo = totals.combos > 0 && rem === 0;
     var dotsHtml =
       '<span class="combo-dots">' +
-        '<i class="' + (rem >= 1 || hasClosedCombo ? "on" : "") + '"></i>' +
-        '<i class="' + (rem >= 2 || hasClosedCombo ? "on" : "") + '"></i>' +
-        '<i class="' + (hasClosedCombo ? "on" : "") + '"></i>' +
+      '<i class="' + (rem >= 1 || hasClosedCombo ? "on" : "") + '"></i>' +
+      '<i class="' + (rem >= 2 || hasClosedCombo ? "on" : "") + '"></i>' +
+      '<i class="' + (hasClosedCombo ? "on" : "") + '"></i>' +
       "</span>";
 
     var btn = $("comboProg");
@@ -354,7 +357,7 @@
 
     var badgeHtml = outOfStock
       ? '<span class="tag-badge tag-out">Esgotado</span>'
-      : item.category === "Body Splash"
+      : isComboSplash(item)
         ? '<span class="tag-badge tag-combo">🔥 3 por R$ 100</span>'
         : item.isPromo
           ? '<span class="tag-badge tag-promo">🔥 Oferta</span>'
@@ -362,7 +365,7 @@
             ? '<span class="tag-badge tag-arab">🕌 Árabe Original</span>'
             : "";
 
-    var comboNote = item.category === "Body Splash"
+    var comboNote = isComboSplash(item)
       ? '<div class="sub-combo">Combo: leve 3 por R$ 100,00</div>'
       : "";
 
@@ -378,18 +381,18 @@
 
     card.innerHTML =
       '<div class="pic" data-open="1">' +
-        '<button class="fav-btn' + (fav ? " on" : "") + '" data-fav="1" aria-label="Favoritar">' + (fav ? "♥" : "♡") + "</button>" +
-        badgeHtml +
-        '<img src="' + esc(item.imageUrl) + '" alt="' + esc(item.name) + '" loading="lazy" decoding="async"' + (outOfStock ? ' class="is-out"' : "") + ">" +
-        (item.volume ? '<span class="vol-pill">' + esc(item.volume) + "</span>" : "") +
+      '<button class="fav-btn' + (fav ? " on" : "") + '" data-fav="1" aria-label="Favoritar">' + (fav ? "♥" : "♡") + "</button>" +
+      badgeHtml +
+      '<img src="' + esc(item.imageUrl) + '" alt="' + esc(item.name) + '" loading="lazy" decoding="async"' + (outOfStock ? ' class="is-out"' : "") + ">" +
+      (item.volume ? '<span class="vol-pill">' + esc(item.volume) + "</span>" : "") +
       "</div>" +
       '<div class="info">' +
-        '<div class="meta-top"><span class="br">' + esc(item.brand) + '</span><span class="gen">' + esc(item.gender) + "</span></div>" +
-        '<div class="nm" data-open="1">' + esc(item.name) + "</div>" +
-        '<div class="fam">' + esc(item.family) + "</div>" +
-        '<div class="price-row"><span>' + oldPriceHtml + '<span class="pr">' + formatMoney(item.price) + '</span></span><span class="det-link" data-open="1">Ver notas →</span></div>' +
-        comboNote +
-        actionHtml +
+      '<div class="meta-top"><span class="br">' + esc(item.brand) + '</span><span class="gen">' + esc(item.gender) + "</span></div>" +
+      '<div class="nm" data-open="1">' + esc(item.name) + "</div>" +
+      '<div class="fam">' + esc(item.family) + "</div>" +
+      '<div class="price-row"><span>' + oldPriceHtml + '<span class="pr">' + formatMoney(item.price) + '</span></span><span class="det-link" data-open="1">Ver notas →</span></div>' +
+      comboNote +
+      actionHtml +
       "</div>";
 
     card.onclick = function (e) {
@@ -521,8 +524,8 @@
       header.style.borderLeftColor = meta.color;
       header.innerHTML =
         '<div class="sec-title-wrap">' +
-          '<span class="sec-kicker">' + esc(meta.kicker) + "</span>" +
-          '<h2 class="sec-title">' + esc(meta.title) + "</h2>" +
+        '<span class="sec-kicker">' + esc(meta.kicker) + "</span>" +
+        '<h2 class="sec-title">' + esc(meta.title) + "</h2>" +
         "</div>" +
         '<span class="sec-cnt">' + items.length + (items.length === 1 ? " item" : " itens") + "</span>";
 
@@ -550,7 +553,7 @@
     $("mImg").alt = item.name;
     $("mName").textContent = item.name;
     $("mPrice").innerHTML = formatMoney(item.price) + (
-      item.category === "Body Splash" ? " <small>· 3 por R$ 100,00</small>" : ""
+      isComboSplash(item) ? " <small>· 3 por R$ 100,00</small>" : ""
     );
     $("mFam").textContent = item.family || "Consulte detalhes";
     $("mNotes").textContent = item.notes || "Consulte disponibilidade e pirâmide olfativa pelo WhatsApp.";
@@ -561,7 +564,7 @@
       '<span class="m-pill">' + esc(item.gender) + "</span>";
 
     if (item.category === "Árabes") badges += '<span class="m-pill gold">🕌 Importado 100% Original</span>';
-    if (item.category === "Body Splash") badges += '<span class="m-pill gold">🔥 Promoção 3 por R$ 100</span>';
+    if (isComboSplash(item)) badges += '<span class="m-pill gold">🔥 Promoção 3 por R$ 100</span>';
     else if (item.isPromo) badges += '<span class="m-pill promo">🔥 Em Oferta</span>';
 
     $("mBadges").innerHTML = badges;
