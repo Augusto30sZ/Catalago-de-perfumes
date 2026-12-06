@@ -224,6 +224,17 @@ html[data-theme="dark"] .badge-num {
   transform: translateY(-1px);
 }
 
+.trust-pill.promo-pill {
+  color: var(--pr);
+  background: color-mix(in srgb, var(--pr) 11%, transparent);
+  border-color: color-mix(in srgb, var(--pr) 42%, transparent);
+  font-weight: 700;
+}
+
+.trust-pill.promo-pill:hover {
+  border-color: var(--pr);
+}
+
 /* 3. Barra Fixa de Busca & Dropdown de Filtros */
 .nav-wrap {
   position: sticky;
@@ -600,6 +611,15 @@ main#showcase {
   color: var(--mu);
 }
 
+.promo-sec .sec-head {
+  border-left-color: var(--pr);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--pr) 10%, transparent), transparent), var(--surface);
+}
+
+.promo-sec .sec-kicker {
+  color: var(--pr);
+}
+
 .sec-title {
   margin: 0;
   font-size: 18px;
@@ -652,6 +672,14 @@ main#showcase {
 
 .card.arab-card {
   border-color: var(--gd-bd);
+}
+
+.card.promo-card {
+  border-color: color-mix(in srgb, var(--pr) 38%, transparent);
+}
+
+.card.promo-card:hover {
+  border-color: var(--pr);
 }
 
 .pic {
@@ -823,6 +851,10 @@ html[data-theme="dark"] .tag-combo {
   font-size: 19px;
   font-weight: 800;
   letter-spacing: -0.01em;
+}
+
+.pr.pr-sale {
+  color: var(--pr);
 }
 
 @media (max-width: 540px) {

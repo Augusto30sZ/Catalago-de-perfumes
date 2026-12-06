@@ -95,13 +95,13 @@ var RAW_FALLBACK = [
   ["Eudora Club 6 Spotlight", 150, "Eudora", 0, "img/eudora-club-6-spotlight.jpg", "Perfumes", "Masculino", "95ml · Colônia", "Oriental Especiado", "Acorde Gold Oud, canela, especiarias quentes, âmbar dourado, sândalo e baunilha"],
 
   /* === BODY SPLASH 200ml === */
-  ["Body Splash Good Girl", 35, "Brand & Arabic", 1, "img/bs-good-girl.jpg", "Body Splash", "Feminino", "200ml · Body Splash", "Floral Oriental Adocicado", "Body Brand Collection · Inspiração Good Girl (amêndoa, café, jasmim, cacau, fava tonka e baunilha)"],
-  ["Body Splash Fakhar Rose", 35, "Brand & Arabic", 1, "img/bs-fakhar-rose.jpg", "Body Splash", "Feminino", "200ml · Body Splash", "Floral Oriental Árabe", "Body Arabic Collection · Inspiração Fakhar Rose Lattafa (romã, lírio, tuberosa, peônia, baunilha e almíscar)"],
-  ["Body Splash Sabah Al Ward", 35, "Brand & Arabic", 1, "img/bs-sabah-al-ward.jpg", "Body Splash", "Feminino", "200ml · Body Splash", "Floral Ambarado Árabe", "Body Arabic Collection · Inspiração Sabah Al Ward (pimenta rosa, flor de laranjeira, cacau e baunilha)"],
-  ["Body Splash Angel Mugler", 35, "Brand & Arabic", 1, "img/bs-angel-mugler.jpg", "Body Splash", "Feminino", "200ml · Body Splash", "Oriental Gourmand", "Body Brand Collection · Inspiração Angel Mugler (frutas vermelhas, algodão-doce, caramelo, baunilha e patchouli)"],
-  ["Body Splash Ferrari Black", 35, "Brand & Arabic", 1, "img/bs-ferrari-black.jpg", "Body Splash", "Masculino", "200ml · Body Splash", "Aromático Amadeirado", "Body Brand Collection · Inspiração Ferrari Black (maçã, ameixa, bergamota, canela, cedro e baunilha)"],
-  ["Body Splash Phantom", 35, "Brand & Arabic", 1, "img/bs-phantom.jpg", "Body Splash", "Masculino", "200ml · Body Splash", "Aromático Cítrico Cremoso", "Body Brand Collection · Inspiração Phantom Paco Rabanne (limão siciliano, lavanda cremosa, baunilha e vetiver)"],
-  ["Body Splash Erba Pura", 35, "Brand & Arabic", 1, "img/bs-erba-pura.jpg", "Body Splash", "Compartilhável", "200ml · Body Splash", "Frutal Cítrico Almiscarado", "Body Brand Collection · Inspiração Erba Pura (laranja siciliana, frutas mediterrâneas, almíscar branco e âmbar)"]
+  ["Body Splash Good Girl", 35, "Brand & Arabic", 0, "img/bs-good-girl.jpg", "Body Splash", "Feminino", "200ml · Body Splash", "Floral Oriental Adocicado", "Body Brand Collection · Inspiração Good Girl (amêndoa, café, jasmim, cacau, fava tonka e baunilha)"],
+  ["Body Splash Fakhar Rose", 35, "Brand & Arabic", 0, "img/bs-fakhar-rose.jpg", "Body Splash", "Feminino", "200ml · Body Splash", "Floral Oriental Árabe", "Body Arabic Collection · Inspiração Fakhar Rose Lattafa (romã, lírio, tuberosa, peônia, baunilha e almíscar)"],
+  ["Body Splash Sabah Al Ward", 35, "Brand & Arabic", 0, "img/bs-sabah-al-ward.jpg", "Body Splash", "Feminino", "200ml · Body Splash", "Floral Ambarado Árabe", "Body Arabic Collection · Inspiração Sabah Al Ward (pimenta rosa, flor de laranjeira, cacau e baunilha)"],
+  ["Body Splash Angel Mugler", 35, "Brand & Arabic", 0, "img/bs-angel-mugler.jpg", "Body Splash", "Feminino", "200ml · Body Splash", "Oriental Gourmand", "Body Brand Collection · Inspiração Angel Mugler (frutas vermelhas, algodão-doce, caramelo, baunilha e patchouli)"],
+  ["Body Splash Ferrari Black", 35, "Brand & Arabic", 0, "img/bs-ferrari-black.jpg", "Body Splash", "Masculino", "200ml · Body Splash", "Aromático Amadeirado", "Body Brand Collection · Inspiração Ferrari Black (maçã, ameixa, bergamota, canela, cedro e baunilha)"],
+  ["Body Splash Phantom", 35, "Brand & Arabic", 0, "img/bs-phantom.jpg", "Body Splash", "Masculino", "200ml · Body Splash", "Aromático Cítrico Cremoso", "Body Brand Collection · Inspiração Phantom Paco Rabanne (limão siciliano, lavanda cremosa, baunilha e vetiver)"],
+  ["Body Splash Erba Pura", 35, "Brand & Arabic", 0, "img/bs-erba-pura.jpg", "Body Splash", "Compartilhável", "200ml · Body Splash", "Frutal Cítrico Almiscarado", "Body Brand Collection · Inspiração Erba Pura (laranja siciliana, frutas mediterrâneas, almíscar branco e âmbar)"]
 ];
 
 window.SZ_FALLBACK_PRODUCTS = RAW_FALLBACK.map(createFallbackItem);

@@ -116,6 +116,10 @@
     return item.category === "Body Splash" && item.brand === "Brand & Arabic";
   }
 
+  function isOfferItem(item) {
+    return Boolean(item.isPromo && !isComboSplash(item));
+  }
+
   function calcCartTotals() {
     var comboCfg = config.COMBO_SPLASH || { SIZE: 3, DISCOUNT_PER_COMBO: 5 };
     var count = 0;
@@ -211,7 +215,7 @@
      ------------------------------------------------------------------------ */
   function matchesCategory(item, categoryId) {
     if (categoryId === "Todos") return true;
-    if (categoryId === "Ofertas") return item.isPromo;
+    if (categoryId === "Ofertas") return isOfferItem(item);
     if (categoryId === "Favoritos") return isFavorite(item);
     return item.category === categoryId;
   }
@@ -224,6 +228,16 @@
 
   function syncFilterMenus() {
     $("favCnt").textContent = countByCategory("Favoritos");
+
+    var availOffers = state.products.filter(function (item) {
+      return isOfferItem(item) && item.inStock;
+    }).length;
+    var promoBtn = $("heroPromoBtn");
+    if (promoBtn) {
+      promoBtn.textContent = availOffers > 0
+        ? "🔥 Ofertas (" + availOffers + ") →"
+        : "🔥 Ver Ofertas →";
+    }
 
     var catSelect = $("fCat");
     catSelect.innerHTML = "";
@@ -288,16 +302,7 @@
     renderCatalog();
   }
 
-  function goToAvailableBodySplashes() {
-    closeCartDrawer();
-    state.category = "Body Splash";
-    state.brand = "Brand & Arabic";
-    state.onlyAvailableSplash = true;
-    $("gSel").value = "Todos";
-    $("q").value = "";
-    syncFilterMenus();
-    renderCatalog();
-
+  function scrollToFirstSection() {
     var showcase = $("showcase");
     if (!showcase) return;
     showcase.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -309,6 +314,30 @@
         firstSection.classList.remove("sec-highlight");
       }, 1000);
     }
+  }
+
+  function goToAvailableOffers() {
+    closeCartDrawer();
+    state.category = "Ofertas";
+    state.brand = "Todas";
+    state.onlyAvailableSplash = false;
+    $("gSel").value = "Todos";
+    $("q").value = "";
+    syncFilterMenus();
+    renderCatalog();
+    scrollToFirstSection();
+  }
+
+  function goToAvailableBodySplashes() {
+    closeCartDrawer();
+    state.category = "Body Splash";
+    state.brand = "Brand & Arabic";
+    state.onlyAvailableSplash = true;
+    $("gSel").value = "Todos";
+    $("q").value = "";
+    syncFilterMenus();
+    renderCatalog();
+    scrollToFirstSection();
   }
 
   /* ------------------------------------------------------------------------
@@ -348,18 +377,23 @@
   }
 
   function createProductCard(item) {
-    var card = document.createElement("article");
-    card.className = "card" + (item.category === "Árabes" ? " arab-card" : "");
-
     var qty = state.cart[item.key] || 0;
     var fav = isFavorite(item);
     var outOfStock = !item.inStock;
+    var isOffer = isOfferItem(item);
+    var hasDiscountPrice = Boolean(item.oldPrice && item.oldPrice > item.price);
+
+    var card = document.createElement("article");
+    card.className =
+      "card" +
+      (item.category === "Árabes" ? " arab-card" : "") +
+      (isOffer && !outOfStock ? " promo-card" : "");
 
     var badgeHtml = outOfStock
       ? '<span class="tag-badge tag-out">Esgotado</span>'
       : isComboSplash(item)
         ? '<span class="tag-badge tag-combo">🔥 3 por R$ 100</span>'
-        : item.isPromo
+        : isOffer
           ? '<span class="tag-badge tag-promo">🔥 Oferta</span>'
           : item.category === "Árabes"
             ? '<span class="tag-badge tag-arab">🕌 Árabe Original</span>'
@@ -369,9 +403,11 @@
       ? '<div class="sub-combo">Combo: leve 3 por R$ 100,00</div>'
       : "";
 
-    var oldPriceHtml = item.oldPrice && item.oldPrice > item.price
+    var oldPriceHtml = hasDiscountPrice
       ? '<span class="old-pr">' + formatMoney(item.oldPrice) + "</span>"
       : "";
+
+    var priceClass = "pr" + (hasDiscountPrice || isOffer ? " pr-sale" : "");
 
     var actionHtml = outOfStock
       ? '<button class="btn-add" disabled>Indisponível</button>'
@@ -390,7 +426,7 @@
       '<div class="meta-top"><span class="br">' + esc(item.brand) + '</span><span class="gen">' + esc(item.gender) + "</span></div>" +
       '<div class="nm" data-open="1">' + esc(item.name) + "</div>" +
       '<div class="fam">' + esc(item.family) + "</div>" +
-      '<div class="price-row"><span>' + oldPriceHtml + '<span class="pr">' + formatMoney(item.price) + '</span></span><span class="det-link" data-open="1">Ver notas →</span></div>' +
+      '<div class="price-row"><span>' + oldPriceHtml + '<span class="' + priceClass + '">' + formatMoney(item.price) + '</span></span><span class="det-link" data-open="1">Ver notas →</span></div>' +
       comboNote +
       actionHtml +
       "</div>";
@@ -433,6 +469,30 @@
   function getSectionGroupKey(item) {
     if (item.category === "Miniaturas") return "Miniaturas";
     return item.brand;
+  }
+
+  function createPromoSection(kicker, title, countText, items) {
+    var section = document.createElement("section");
+    section.className = "brand-sec promo-sec";
+
+    var header = document.createElement("div");
+    header.className = "sec-head";
+    header.innerHTML =
+      '<div class="sec-title-wrap">' +
+      '<span class="sec-kicker">' + esc(kicker) + "</span>" +
+      '<h2 class="sec-title">' + esc(title) + "</h2>" +
+      "</div>" +
+      '<span class="sec-cnt">' + esc(countText) + "</span>";
+
+    var grid = document.createElement("div");
+    grid.className = "sec-grid";
+    items.forEach(function (item) {
+      grid.appendChild(createProductCard(item));
+    });
+
+    section.appendChild(header);
+    section.appendChild(grid);
+    return section;
   }
 
   function renderCatalog() {
@@ -484,6 +544,16 @@
       return;
     }
 
+    /* Visualização unificada da categoria Ofertas */
+    if (state.category === "Ofertas") {
+      var sortedOffers = sortProducts(filtered, sortMode);
+      var offersCountLabel = sortedOffers.length + (sortedOffers.length === 1 ? " oferta" : " ofertas");
+      showcase.appendChild(
+        createPromoSection("🔥 Oportunidades Especiais", "Ofertas em Destaque", offersCountLabel, sortedOffers)
+      );
+      return;
+    }
+
     /* Visualização única ordenada pelo menor preço geral */
     if (sortMode === "lg") {
       var flatSection = document.createElement("section");
@@ -496,6 +566,29 @@
       flatSection.appendChild(flatGrid);
       showcase.appendChild(flatSection);
       return;
+    }
+
+    /* Vitrine inicial completa: destaca ofertas em estoque logo no topo */
+    var isInitialFullView =
+      state.category === "Todos" &&
+      state.brand === "Todas" &&
+      state.gender === "Todos" &&
+      !query &&
+      sortMode !== "lg";
+
+    if (isInitialFullView) {
+      var featuredOffers = sortProducts(
+        filtered.filter(function (item) {
+          return isOfferItem(item) && item.inStock;
+        }),
+        sortMode
+      );
+      if (featuredOffers.length > 0) {
+        var featuredCountLabel = featuredOffers.length + (featuredOffers.length === 1 ? " oferta" : " ofertas");
+        showcase.appendChild(
+          createPromoSection("🔥 Oportunidades em Destaque", "Ofertas Especiais", featuredCountLabel, featuredOffers)
+        );
+      }
     }
 
     /* Agrupamento visual por Marca / Linha */
@@ -565,7 +658,7 @@
 
     if (item.category === "Árabes") badges += '<span class="m-pill gold">🕌 Importado 100% Original</span>';
     if (isComboSplash(item)) badges += '<span class="m-pill gold">🔥 Promoção 3 por R$ 100</span>';
-    else if (item.isPromo) badges += '<span class="m-pill promo">🔥 Em Oferta</span>';
+    else if (isOfferItem(item)) badges += '<span class="m-pill promo">🔥 Em Oferta</span>';
 
     $("mBadges").innerHTML = badges;
     renderModalAction();
@@ -771,6 +864,7 @@
   function bindEvents() {
     /* Topo e Atalhos */
     $("themeBtn").onclick = toggleTheme;
+    $("heroPromoBtn").onclick = goToAvailableOffers;
     $("comboProg").onclick = goToAvailableBodySplashes;
     $("heroBsBtn").onclick = goToAvailableBodySplashes;
     $("upsellTip").onclick = goToAvailableBodySplashes;
