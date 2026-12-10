@@ -776,6 +776,129 @@
     });
   }
 
+  /* ------------------------------------------------------------------------
+     7b. Consulta Automática de CEP (BrasilAPI v2 + fallback v1) & Endereço
+     ------------------------------------------------------------------------ */
+  var cepCache = {};
+  var lastCepReqId = 0;
+  var lastLookedUpCep = "";
+
+  function formatCepDigits(raw) {
+    var digits = String(raw || "").replace(/\D/g, "").slice(0, 8);
+    return digits.length > 5 ? digits.slice(0, 5) + "-" + digits.slice(5) : digits;
+  }
+
+  function setCepStatus(text, tone) {
+    var el = $("cepStatus");
+    if (!el) return;
+    el.textContent = text || "";
+    el.className = "cep-status" + (tone ? " " + tone : "");
+  }
+
+  function formatCepAddress(data) {
+    var street = String((data && data.street) || "").trim();
+    var neighborhood = String((data && data.neighborhood) || "").trim();
+    var city = String((data && data.city) || "").trim();
+    var stateUf = String((data && data.state) || "").trim();
+
+    var localPart = [street, neighborhood].filter(Boolean).join(", ");
+    var cityPart = city ? city + (stateUf ? "/" + stateUf : "") : stateUf;
+    return localPart + (cityPart ? (localPart ? " — " : "") + cityPart : "");
+  }
+
+  function applyCepData(data) {
+    var street = String((data && data.street) || "").trim();
+    var city = String((data && data.city) || "").trim();
+    var stateUf = String((data && data.state) || "").trim();
+    var cityPart = city ? city + (stateUf ? "/" + stateUf : "") : stateUf;
+    var formattedAddr = formatCepAddress(data);
+
+    if (formattedAddr) {
+      $("cliAddr").value = formattedAddr;
+    }
+
+    var locLabel = cityPart || "CEP localizado";
+    if (street) {
+      setCepStatus("✓ " + locLabel, "ok");
+      $("cliAddrNum").focus();
+    } else {
+      setCepStatus("✓ " + locLabel + " · complete rua/bairro", "ok");
+      $("cliAddr").focus();
+    }
+  }
+
+  function requestCepEndpoint(version, digits) {
+    return fetch("https://brasilapi.com.br/api/cep/" + version + "/" + digits).then(function (res) {
+      if (!res.ok) {
+        var err = new Error("CEP HTTP " + res.status);
+        err.status = res.status;
+        throw err;
+      }
+      return res.json();
+    });
+  }
+
+  function fetchCepWithFallback(digits) {
+    return requestCepEndpoint("v2", digits).catch(function (err) {
+      if (!err || !err.status || err.status >= 500) {
+        return requestCepEndpoint("v1", digits);
+      }
+      throw err;
+    });
+  }
+
+  function handleCepInput() {
+    var cepEl = $("cliCep");
+    var digits = cepEl.value.replace(/\D/g, "").slice(0, 8);
+    var formatted = formatCepDigits(digits);
+    if (cepEl.value !== formatted) {
+      cepEl.value = formatted;
+    }
+
+    if (digits.length < 8) {
+      lastLookedUpCep = "";
+      lastCepReqId += 1;
+      setCepStatus("", "");
+      return;
+    }
+
+    if (digits === lastLookedUpCep) return;
+    lastLookedUpCep = digits;
+
+    if (cepCache[digits]) {
+      applyCepData(cepCache[digits]);
+      return;
+    }
+
+    var reqId = ++lastCepReqId;
+    setCepStatus("Buscando CEP…", "");
+
+    fetchCepWithFallback(digits)
+      .then(function (data) {
+        if (reqId !== lastCepReqId) return;
+        if (!data || typeof data !== "object") throw new Error("Invalid CEP payload");
+        cepCache[digits] = data;
+        applyCepData(data);
+      })
+      .catch(function () {
+        if (reqId !== lastCepReqId) return;
+        setCepStatus("CEP não encontrado — digite abaixo", "err");
+      });
+  }
+
+  function buildDeliveryAddress() {
+    var addr = $("cliAddr").value.trim();
+    var addrNum = $("cliAddrNum").value.trim();
+    var cepDigits = $("cliCep").value.replace(/\D/g, "").slice(0, 8);
+    var cepFormatted = cepDigits.length === 8 ? formatCepDigits(cepDigits) : "";
+
+    var mainParts = [addr, addrNum ? "Nº/Comp: " + addrNum : ""].filter(Boolean).join(", ");
+    if (cepFormatted) {
+      return mainParts ? mainParts + " (CEP " + cepFormatted + ")" : "CEP " + cepFormatted;
+    }
+    return mainParts;
+  }
+
   function submitWhatsAppOrder() {
     var activeKeys = Object.keys(state.cart).filter(function (key) {
       return state.cart[key] > 0 && findProduct(key);
@@ -809,7 +932,7 @@
     lines.push("\n*Total:* " + formatMoney(totals.total));
 
     var customerName = $("cliName").value.trim();
-    var address = $("cliAddr").value.trim();
+    var address = state.deliveryMode === "Entrega" ? buildDeliveryAddress() : "";
     var notes = $("cliObs").value.trim();
     var isGift = $("chkGift").checked;
 
@@ -824,7 +947,7 @@
     recordOrderInSupabase({
       customer_name: customerName,
       delivery_mode: state.deliveryMode,
-      address: state.deliveryMode === "Entrega" ? address : "",
+      address: address,
       payment_method: state.paymentMode,
       is_gift: isGift,
       notes: notes,
@@ -946,9 +1069,11 @@
       closeCartDrawer();
     };
 
+    $("cliCep").oninput = handleCepInput;
+
     bindSegmentedControl("segDelivery", function (val) {
       state.deliveryMode = val;
-      $("cliAddr").style.display = val === "Entrega" ? "block" : "none";
+      $("deliveryBox").style.display = val === "Entrega" ? "flex" : "none";
     });
     bindSegmentedControl("segPay", function (val) {
       state.paymentMode = val;

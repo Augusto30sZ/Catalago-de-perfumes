@@ -173,7 +173,14 @@
             <button type="button" class="seg-btn on" data-v="Entrega">🛵 Entrega</button>
             <button type="button" class="seg-btn" data-v="Retirada / Combinar">🏪 Retirada / Combinar</button>
           </div>
-          <input class="inp" id="cliAddr" type="text" placeholder="Seu bairro ou endereço (opcional)">
+          <div class="delivery-box" id="deliveryBox">
+            <div class="cep-row">
+              <input class="inp cep-inp" id="cliCep" type="text" inputmode="numeric" maxlength="9" autocomplete="postal-code" placeholder="CEP (00000-000)">
+              <span class="cep-status" id="cepStatus" aria-live="polite"></span>
+            </div>
+            <input class="inp" id="cliAddr" type="text" autocomplete="street-address" placeholder="Rua, bairro e cidade (auto pelo CEP ou digite)">
+            <input class="inp" id="cliAddrNum" type="text" placeholder="Número, complemento ou ponto de referência">
+          </div>
 
           <label class="lbl">Forma de Pagamento</label>
           <div class="seg3" id="segPay">

@@ -1359,6 +1359,40 @@ html[data-theme="dark"] .bar-open {
   border-color: var(--gd);
 }
 
+.delivery-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cep-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cep-inp {
+  max-width: 165px;
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.cep-status {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mu);
+  flex: 1;
+  min-width: 0;
+}
+
+.cep-status.ok {
+  color: var(--wa);
+}
+
+.cep-status.err {
+  color: var(--pr);
+}
+
 .seg {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
