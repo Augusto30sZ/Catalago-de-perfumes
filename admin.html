@@ -49,8 +49,12 @@
         <div class="tab-group">
           <button class="tab on" id="tabProd">📦 Produtos</button>
           <button class="tab" id="tabOrders">🛍️ Pedidos</button>
+          <button class="tab" id="tabRec">💰 A Receber</button>
         </div>
-        <button class="btn gold" id="newProdBtn">+ Novo Produto</button>
+        <div class="tab-actions">
+          <button class="btn gold" id="newProdBtn">+ Novo Produto</button>
+          <button class="btn gold hidden" id="newRecBtn">+ Nova Cobrança</button>
+        </div>
       </div>
 
       <!-- Aba de Produtos -->
@@ -81,6 +85,21 @@
           <button class="btn" id="refreshOrdersBtn">↻ Atualizar pedidos</button>
         </div>
         <div class="list" id="orderList"></div>
+      </div>
+
+      <!-- Aba de Contas a Receber -->
+      <div id="secRec" class="hidden">
+        <div class="toolbar">
+          <input id="rSearch" class="inp" type="search" placeholder="Buscar pessoa ou perfume…">
+          <select id="rFilter">
+            <option value="pendente">Em aberto (Pendentes)</option>
+            <option value="atrasado">⚠️ Somente Atrasados</option>
+            <option value="quitado">✅ Quitados</option>
+            <option value="todos">Todos</option>
+          </select>
+          <button class="btn" id="refreshRecBtn">↻ Atualizar</button>
+        </div>
+        <div class="list" id="recList"></div>
       </div>
     </div>
   </div>
@@ -185,6 +204,91 @@
       <div class="modal-foot">
         <button type="button" class="btn" id="cancelModal">Cancelar</button>
         <button type="submit" class="btn primary" id="saveProdBtn">Salvar Produto</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Modal 1: Nova Cobrança / Editar Cobrança -->
+  <div class="overlay" id="recModal">
+    <form class="modal" id="recForm">
+      <h2 id="recModalTitle">Nova Cobrança</h2>
+      <div id="recFormMsg" class="msg"></div>
+      <input type="hidden" id="rId">
+
+      <div class="grid2">
+        <div class="fld">
+          <label for="rName">Nome da Pessoa *</label>
+          <input id="rName" class="inp" required placeholder="Ex: Maria Silva">
+        </div>
+        <div class="fld">
+          <label for="rPhone">Telefone / Contato (opcional)</label>
+          <input id="rPhone" class="inp" placeholder="Ex: (11) 99999-9999">
+        </div>
+      </div>
+
+      <div class="fld">
+        <label for="rDesc">Perfume(s) / Descrição *</label>
+        <input id="rDesc" class="inp" required placeholder="Ex: Asad Bourbon 100ml">
+      </div>
+
+      <div class="grid2">
+        <div class="fld">
+          <label for="rTotal">Valor Total (R$) *</label>
+          <input id="rTotal" class="inp" type="number" step="0.01" min="0.01" required placeholder="250.00">
+        </div>
+        <div class="fld" id="rEntryWrap">
+          <label for="rEntry">Entrada paga agora (R$ opcional)</label>
+          <input id="rEntry" class="inp" type="number" step="0.01" min="0" placeholder="0.00">
+        </div>
+      </div>
+
+      <div class="fld">
+        <label for="rDue">Data combinada p/ pagamento (opcional)</label>
+        <input id="rDue" class="inp" type="date">
+      </div>
+
+      <div class="fld">
+        <label for="rNotes">Observações (opcional)</label>
+        <textarea id="rNotes" class="inp" rows="2" placeholder="Ex: Combinou pagar o restante no quinto dia útil…"></textarea>
+      </div>
+
+      <div class="modal-foot">
+        <button type="button" class="btn" id="cancelRecModal">Cancelar</button>
+        <button type="submit" class="btn primary" id="saveRecBtn">Salvar Cobrança</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Modal 2: Registrar Abatimento -->
+  <div class="overlay" id="payModal">
+    <form class="modal" id="payForm">
+      <h2>Registrar Abatimento</h2>
+      <div id="payFormMsg" class="msg"></div>
+      <input type="hidden" id="pRecId">
+
+      <div id="paySummary" class="pay-summary"></div>
+
+      <div class="fld">
+        <label for="pAmount">Valor recebido (R$) *</label>
+        <div class="pay-amt-row">
+          <input id="pAmount" class="inp" type="number" step="0.01" min="0.01" required placeholder="0.00">
+          <button type="button" class="btn sm gold" id="fillFullPayBtn">Quitar tudo</button>
+        </div>
+      </div>
+
+      <div class="fld">
+        <label for="pNote">Observação (opcional)</label>
+        <input id="pNote" class="inp" placeholder="Ex: Parcela no Pix">
+      </div>
+
+      <div class="fld">
+        <label for="pNextDue">Próxima data combinada (opcional, se ainda restar saldo)</label>
+        <input id="pNextDue" class="inp" type="date">
+      </div>
+
+      <div class="modal-foot">
+        <button type="button" class="btn" id="cancelPayModal">Cancelar</button>
+        <button type="submit" class="btn primary" id="savePayBtn">Confirmar Abatimento</button>
       </div>
     </form>
   </div>

@@ -5,17 +5,33 @@
 (function () {
   "use strict";
 
+  const $ = (id) => document.getElementById(id);
+
+  function showMsg(el, text, type) {
+    if (!el) return;
+    el.textContent = text;
+    el.className = "msg " + type;
+  }
+
   const cfg = window.SZ_CONFIG;
+  if (!window.supabase || !cfg) {
+    showMsg(
+      $("loginMsg"),
+      "Não foi possível iniciar a conexão com o banco (Supabase CDN bloqueado ou js/config.js ausente). Desative bloqueadores de anúncio ou verifique sua internet.",
+      "err"
+    );
+    return;
+  }
+
   const sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_PUBLISHABLE_KEY);
 
   let products = [];
   let orders = [];
+  let receivables = [];
 
   /* ------------------------------------------------------------------------
      1. Utilitários
      ------------------------------------------------------------------------ */
-  const $ = (id) => document.getElementById(id);
-
   const formatMoney = (value) =>
     "R$ " + Number(value || 0).toFixed(2).replace(".", ",");
 
@@ -28,9 +44,32 @@
       .replace(/'/g, "&#39;");
   }
 
-  function showMsg(el, text, type) {
-    el.textContent = text;
-    el.className = "msg " + type;
+  function todayLocal() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  }
+
+  function formatIsoDateBR(isoDate) {
+    if (!isoDate) return "";
+    const parts = String(isoDate).split("-");
+    if (parts.length !== 3) return isoDate;
+    return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  }
+
+  function getRemaining(rec) {
+    const diff = Number(rec.total_amount || 0) - Number(rec.paid_amount || 0);
+    return Math.max(0, Math.round(diff * 100) / 100);
+  }
+
+  function isOverdue(rec) {
+    return rec.status === "pendente" && Boolean(rec.due_date) && rec.due_date < todayLocal();
+  }
+
+  function isDueToday(rec) {
+    return rec.status === "pendente" && Boolean(rec.due_date) && rec.due_date === todayLocal();
   }
 
   /* ------------------------------------------------------------------------
@@ -64,7 +103,7 @@
 
     $("loginView").classList.add("hidden");
     $("appView").classList.remove("hidden");
-    await Promise.all([loadProducts(), loadOrders()]);
+    await Promise.all([loadProducts(), loadOrders(), loadReceivables()]);
   }
 
   async function handleLogin(e) {
@@ -123,6 +162,29 @@
     renderOrders();
   }
 
+  async function loadReceivables() {
+    const { data, error } = await sb
+      .from("receivables")
+      .select("*, receivable_payments(id, amount, note, paid_at)")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      alert("Erro ao carregar contas a receber: " + error.message);
+      return;
+    }
+    receivables = data || [];
+    renderStats();
+    updateRecTabBadge();
+    renderReceivables();
+  }
+
+  function updateRecTabBadge() {
+    const overdueCount = receivables.filter(isOverdue).length;
+    $("tabRec").innerHTML = overdueCount > 0
+      ? `💰 A Receber <span class="tab-badge">${overdueCount}</span>`
+      : "💰 A Receber";
+  }
+
   function renderStats() {
     const ativos = products.filter((p) => p.is_active && p.in_stock).length;
     const esgotados = products.filter((p) => !p.in_stock).length;
@@ -131,12 +193,29 @@
       .filter((o) => o.status !== "cancelado")
       .reduce((acc, o) => acc + Number(o.total || 0), 0);
 
+    const pendentes = receivables.filter((r) => r.status === "pendente");
+    const totalReceber = pendentes.reduce(
+      (acc, r) => acc + Math.max(0, Number(r.total_amount || 0) - Number(r.paid_amount || 0)),
+      0
+    );
+    const atrasados = pendentes.filter(isOverdue).length;
+    const recSubHtml = atrasados > 0
+      ? `<span class="stat-sub alert">⚠️ ${atrasados} em atraso</span>`
+      : `<span class="stat-sub">${pendentes.length} cliente(s) em aberto</span>`;
+
     $("statsRow").innerHTML = `
       <div class="stat"><small>Produtos Disponíveis</small><b>${ativos} / ${products.length}</b></div>
       <div class="stat"><small>Esgotados</small><b>${esgotados}</b></div>
       <div class="stat"><small>Pedidos Novos</small><b>${novos}</b></div>
       <div class="stat"><small>Total em Pedidos</small><b>${formatMoney(totalVendas)}</b></div>
+      <div class="stat clickable" id="statRecCard" title="Abrir aba Contas a Receber">
+        <small>Total a Receber</small>
+        <b>${formatMoney(totalReceber)}</b>
+        ${recSubHtml}
+      </div>
     `;
+
+    $("statRecCard").onclick = () => switchTab("rec");
   }
 
   /* ------------------------------------------------------------------------
@@ -375,15 +454,353 @@
   }
 
   /* ------------------------------------------------------------------------
-     7. Eventos & Inicialização
+     7. Gestão de Contas a Receber & Abatimentos
+     ------------------------------------------------------------------------ */
+  function getRecSortRank(rec) {
+    if (isOverdue(rec)) return 0;
+    if (rec.status === "pendente" && rec.due_date) return 1;
+    if (rec.status === "pendente") return 2;
+    return 3;
+  }
+
+  function compareReceivables(a, b) {
+    const rankA = getRecSortRank(a);
+    const rankB = getRecSortRank(b);
+    if (rankA !== rankB) return rankA - rankB;
+
+    if (rankA === 0 || rankA === 1) {
+      return String(a.due_date).localeCompare(String(b.due_date));
+    }
+    return String(b.created_at || "").localeCompare(String(a.created_at || ""));
+  }
+
+  function getRecStatusBadge(rec) {
+    if (rec.status === "quitado") {
+      return { cls: "paid", label: "✅ Quitado" };
+    }
+    if (isOverdue(rec)) {
+      return { cls: "overdue", label: `⚠️ Vencido em ${formatIsoDateBR(rec.due_date)}` };
+    }
+    if (isDueToday(rec)) {
+      return { cls: "today", label: "⏰ Vence hoje" };
+    }
+    if (rec.due_date) {
+      return { cls: "scheduled", label: `🗓️ Combinado p/ ${formatIsoDateBR(rec.due_date)}` };
+    }
+    return { cls: "open", label: "🟡 Em aberto" };
+  }
+
+  function renderReceivables() {
+    const query = $("rSearch").value.trim().toLowerCase();
+    const filter = $("rFilter").value;
+
+    const list = receivables
+      .filter((r) => {
+        const matchesFilter =
+          filter === "todos" ||
+          (filter === "pendente" && r.status === "pendente") ||
+          (filter === "atrasado" && isOverdue(r)) ||
+          (filter === "quitado" && r.status === "quitado");
+
+        const haystack = `${r.customer_name || ""} ${r.customer_phone || ""} ${r.description || ""} ${r.notes || ""}`.toLowerCase();
+        const matchesQuery = !query || haystack.includes(query);
+        return matchesFilter && matchesQuery;
+      })
+      .sort(compareReceivables);
+
+    const wrap = $("recList");
+    if (!list.length) {
+      wrap.innerHTML = '<div class="empty-msg">Nenhuma conta encontrada para este filtro.</div>';
+      return;
+    }
+
+    wrap.innerHTML = "";
+    list.forEach((r) => {
+      const total = Number(r.total_amount || 0);
+      const paid = Number(r.paid_amount || 0);
+      const rem = getRemaining(r);
+      const pct = total > 0 ? Math.min(100, Math.round((paid / total) * 100)) : 0;
+      const overdue = isOverdue(r);
+      const isPaid = r.status === "quitado";
+      const badge = getRecStatusBadge(r);
+
+      const payments = (r.receivable_payments || [])
+        .slice()
+        .sort((a, b) => new Date(a.paid_at) - new Date(b.paid_at));
+
+      const paymentsHtml = payments.length
+        ? `
+          <div class="r-pays">
+            <div class="r-pays-title">Histórico de Pagamentos (${payments.length})</div>
+            ${payments
+              .map((p) => {
+                const dt = new Date(p.paid_at).toLocaleDateString("pt-BR");
+                const noteTxt = p.note ? ` · ${esc(p.note)}` : "";
+                return `
+                  <div class="r-pay-item">
+                    <span>${esc(dt)} — <b>${formatMoney(p.amount)}</b>${noteTxt}</span>
+                    <button type="button" class="pay-del-btn" data-del-pay="${p.id}" title="Estornar este pagamento">✕</button>
+                  </div>
+                `;
+              })
+              .join("")}
+          </div>
+        `
+        : "";
+
+      const card = document.createElement("div");
+      card.className = "r-card" + (overdue ? " overdue" : "") + (isPaid ? " paid" : "");
+      card.innerHTML = `
+        <div class="r-head">
+          <div class="r-person">
+            <div class="r-name">${esc(r.customer_name)}</div>
+            ${r.customer_phone ? `<div class="r-phone">📞 ${esc(r.customer_phone)}</div>` : ""}
+          </div>
+          <span class="r-badge ${badge.cls}">${esc(badge.label)}</span>
+        </div>
+
+        <div>
+          <div class="r-desc">🧴 ${esc(r.description)}</div>
+          ${r.notes ? `<div class="r-notes">📝 ${esc(r.notes)}</div>` : ""}
+        </div>
+
+        <div class="r-fin-box">
+          <div class="r-fin-row">
+            <span class="r-fin-meta">Total: <b>${formatMoney(total)}</b> · Já pagou: <b>${formatMoney(paid)}</b> (${pct}%)</span>
+            <span class="r-rem ${overdue ? "overdue" : isPaid ? "paid" : ""}">
+              ${rem > 0 ? `Falta pagar: ${formatMoney(rem)}` : "Quitado"}
+            </span>
+          </div>
+          <div class="r-bar">
+            <div class="r-bar-fill ${isPaid || pct >= 100 ? "done" : ""}" style="width: ${pct}%"></div>
+          </div>
+        </div>
+
+        ${paymentsHtml}
+
+        <div class="r-actions">
+          ${rem > 0 ? '<button type="button" class="btn sm gold" data-pay="1">+ Abater valor</button>' : ""}
+          <button type="button" class="btn sm" data-edit-rec="1">Editar</button>
+          <button type="button" class="btn sm danger" data-del-rec="1">Excluir</button>
+        </div>
+      `;
+
+      card.onclick = async (e) => {
+        const btn = e.target.closest("[data-del-pay], [data-pay], [data-edit-rec], [data-del-rec]");
+        if (!btn) return;
+
+        const payId = btn.getAttribute("data-del-pay");
+        if (payId) {
+          if (!confirm("Deseja realmente estornar/excluir este lançamento de pagamento?")) return;
+          const { error } = await sb.from("receivable_payments").delete().eq("id", Number(payId));
+          if (error) {
+            alert("Erro ao excluir pagamento: " + error.message);
+            return;
+          }
+          await loadReceivables();
+          return;
+        }
+
+        if (btn.hasAttribute("data-pay")) {
+          openPayModal(r);
+        } else if (btn.hasAttribute("data-edit-rec")) {
+          openRecModal(r);
+        } else if (btn.hasAttribute("data-del-rec")) {
+          if (!confirm(`Tem certeza que deseja excluir a cobrança de "${r.customer_name}"?`)) return;
+          const { error } = await sb.from("receivables").delete().eq("id", r.id);
+          if (error) {
+            alert("Erro ao excluir cobrança: " + error.message);
+            return;
+          }
+          await loadReceivables();
+        }
+      };
+
+      wrap.appendChild(card);
+    });
+  }
+
+  function openRecModal(rec) {
+    $("recFormMsg").className = "msg";
+
+    if (rec) {
+      $("recModalTitle").textContent = "Editar Cobrança";
+      $("rId").value = rec.id;
+      $("rName").value = rec.customer_name || "";
+      $("rPhone").value = rec.customer_phone || "";
+      $("rDesc").value = rec.description || "";
+      $("rTotal").value = Number(rec.total_amount || 0).toFixed(2);
+      $("rEntry").value = "";
+      $("rEntryWrap").classList.add("hidden");
+      $("rDue").value = rec.due_date || "";
+      $("rNotes").value = rec.notes || "";
+    } else {
+      $("recModalTitle").textContent = "Nova Cobrança";
+      $("recForm").reset();
+      $("rId").value = "";
+      $("rEntryWrap").classList.remove("hidden");
+    }
+
+    $("recModal").classList.add("show");
+  }
+
+  async function handleSaveReceivable(e) {
+    e.preventDefault();
+    const btn = $("saveRecBtn");
+    btn.disabled = true;
+    btn.textContent = "Salvando…";
+    $("recFormMsg").className = "msg";
+
+    try {
+      const id = $("rId").value;
+      const total = Math.round(Number($("rTotal").value || 0) * 100) / 100;
+      const entry = Math.round(Number($("rEntry").value || 0) * 100) / 100;
+
+      if (total <= 0) {
+        throw new Error("Informe um valor total maior que zero.");
+      }
+
+      if (!id && entry > total) {
+        throw new Error("A entrada paga agora não pode ser maior que o valor total.");
+      }
+
+      const payload = {
+        customer_name: $("rName").value.trim(),
+        customer_phone: $("rPhone").value.trim() || null,
+        description: $("rDesc").value.trim(),
+        total_amount: total,
+        due_date: $("rDue").value || null,
+        notes: $("rNotes").value.trim() || null
+      };
+
+      if (id) {
+        const existing = receivables.find((item) => item.id === Number(id));
+        const paidSoFar = Number(existing?.paid_amount || 0);
+        const updatePayload = {
+          ...payload,
+          status: paidSoFar >= total ? "quitado" : "pendente",
+          updated_at: new Date().toISOString()
+        };
+
+        const { error } = await sb.from("receivables").update(updatePayload).eq("id", Number(id));
+        if (error) throw error;
+      } else {
+        const { data: created, error: createError } = await sb
+          .from("receivables")
+          .insert(payload)
+          .select("id")
+          .single();
+
+        if (createError) throw createError;
+
+        if (entry > 0) {
+          const { error: payError } = await sb.from("receivable_payments").insert({
+            receivable_id: created.id,
+            amount: entry,
+            note: "Entrada inicial"
+          });
+          if (payError) throw payError;
+        }
+      }
+
+      $("recModal").classList.remove("show");
+      await loadReceivables();
+    } catch (err) {
+      showMsg($("recFormMsg"), "Erro ao salvar: " + (err.message || err), "err");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Salvar Cobrança";
+    }
+  }
+
+  function openPayModal(rec) {
+    const rem = getRemaining(rec);
+    $("payFormMsg").className = "msg";
+    $("payForm").reset();
+    $("pRecId").value = rec.id;
+    $("pNextDue").value = rec.due_date || "";
+
+    $("paySummary").innerHTML = `
+      <div><b>${esc(rec.customer_name)}</b> · ${esc(rec.description)}</div>
+      <div class="rem-highlight">Falta pagar: ${formatMoney(rem)}</div>
+    `;
+
+    $("fillFullPayBtn").textContent = `Quitar tudo (${formatMoney(rem)})`;
+    $("fillFullPayBtn").onclick = () => {
+      $("pAmount").value = rem.toFixed(2);
+    };
+
+    $("payModal").classList.add("show");
+  }
+
+  async function handleSavePayment(e) {
+    e.preventDefault();
+    const btn = $("savePayBtn");
+    btn.disabled = true;
+    btn.textContent = "Salvando…";
+    $("payFormMsg").className = "msg";
+
+    try {
+      const recId = Number($("pRecId").value);
+      const rec = receivables.find((item) => item.id === recId);
+      if (!rec) throw new Error("Cobrança não encontrada.");
+
+      const rem = getRemaining(rec);
+      const amount = Math.round(Number($("pAmount").value || 0) * 100) / 100;
+
+      if (amount <= 0) {
+        throw new Error("Informe um valor recebido maior que zero.");
+      }
+      if (amount > rem + 0.009) {
+        throw new Error(`O valor informado excede o saldo restante (${formatMoney(rem)}).`);
+      }
+
+      const { error: payError } = await sb.from("receivable_payments").insert({
+        receivable_id: rec.id,
+        amount,
+        note: $("pNote").value.trim() || null
+      });
+      if (payError) throw payError;
+
+      const remAfter = Math.max(0, Math.round((rem - amount) * 100) / 100);
+      const nextDue = $("pNextDue").value || null;
+      const prevDue = rec.due_date || null;
+
+      if (remAfter > 0 && nextDue !== prevDue) {
+        const { error: dueError } = await sb
+          .from("receivables")
+          .update({ due_date: nextDue, updated_at: new Date().toISOString() })
+          .eq("id", rec.id);
+        if (dueError) throw dueError;
+      }
+
+      $("payModal").classList.remove("show");
+      await loadReceivables();
+    } catch (err) {
+      showMsg($("payFormMsg"), "Erro ao registrar pagamento: " + (err.message || err), "err");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Confirmar Abatimento";
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     8. Eventos & Inicialização
      ------------------------------------------------------------------------ */
   function switchTab(tab) {
-    const isProd = tab === "prod";
-    $("tabProd").classList.toggle("on", isProd);
-    $("tabOrders").classList.toggle("on", !isProd);
-    $("secProd").classList.toggle("hidden", !isProd);
-    $("secOrders").classList.toggle("hidden", isProd);
-    if (!isProd) loadOrders();
+    $("tabProd").classList.toggle("on", tab === "prod");
+    $("tabOrders").classList.toggle("on", tab === "orders");
+    $("tabRec").classList.toggle("on", tab === "rec");
+
+    $("secProd").classList.toggle("hidden", tab !== "prod");
+    $("secOrders").classList.toggle("hidden", tab !== "orders");
+    $("secRec").classList.toggle("hidden", tab !== "rec");
+
+    $("newProdBtn").classList.toggle("hidden", tab !== "prod");
+    $("newRecBtn").classList.toggle("hidden", tab !== "rec");
+
+    if (tab === "orders") loadOrders();
+    if (tab === "rec") loadReceivables();
   }
 
   function bindEvents() {
@@ -393,6 +810,13 @@
     $("newProdBtn").onclick = () => openProdModal(null);
     $("cancelModal").onclick = () => $("prodModal").classList.remove("show");
     $("prodForm").onsubmit = handleSaveProduct;
+
+    $("newRecBtn").onclick = () => openRecModal(null);
+    $("cancelRecModal").onclick = () => $("recModal").classList.remove("show");
+    $("recForm").onsubmit = handleSaveReceivable;
+
+    $("cancelPayModal").onclick = () => $("payModal").classList.remove("show");
+    $("payForm").onsubmit = handleSavePayment;
 
     $("fFile").onchange = () => {
       const file = $("fFile").files[0];
@@ -404,11 +828,16 @@
 
     $("tabProd").onclick = () => switchTab("prod");
     $("tabOrders").onclick = () => switchTab("orders");
+    $("tabRec").onclick = () => switchTab("rec");
 
     $("aSearch").oninput = renderProducts;
     $("aCat").onchange = renderProducts;
     $("oFilter").onchange = renderOrders;
     $("refreshOrdersBtn").onclick = loadOrders;
+
+    $("rSearch").oninput = renderReceivables;
+    $("rFilter").onchange = renderReceivables;
+    $("refreshRecBtn").onclick = loadReceivables;
   }
 
   bindEvents();

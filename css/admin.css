@@ -190,6 +190,27 @@ header {
 .tab-group {
   display: flex;
   gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tab-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.tab-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--err);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 6px;
+  border-radius: 99px;
+  margin-left: 5px;
 }
 
 .tab {
@@ -234,6 +255,29 @@ header {
   display: block;
   font-size: 22px;
   margin-top: 4px;
+}
+
+.stat.clickable {
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.stat.clickable:hover {
+  border-color: var(--gd);
+  transform: translateY(-1px);
+}
+
+.stat-sub {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--mu);
+  margin-top: 4px;
+}
+
+.stat-sub.alert {
+  color: var(--err);
+  font-weight: 700;
 }
 
 .toolbar {
@@ -552,4 +596,247 @@ header {
   background: rgba(25, 158, 82, 0.14);
   color: var(--ok);
   border: 1px solid rgba(25, 158, 82, 0.35);
+}
+
+/* 7. Módulo de Contas a Receber */
+.r-card {
+  background: var(--surface);
+  border: 1px solid var(--ln);
+  border-radius: 14px;
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.r-card.overdue {
+  border-left: 4px solid var(--err);
+}
+
+.r-card.paid {
+  opacity: 0.72;
+}
+
+.r-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.r-person {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.r-name {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.r-phone {
+  font-size: 12.5px;
+  color: var(--mu);
+}
+
+.r-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 99px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border: 1px solid var(--ln);
+  background: var(--surface2);
+  color: var(--mu);
+  white-space: nowrap;
+}
+
+.r-badge.overdue {
+  background: rgba(192, 57, 43, 0.14);
+  color: var(--err);
+  border-color: rgba(192, 57, 43, 0.38);
+}
+
+.r-badge.today {
+  background: rgba(217, 119, 6, 0.15);
+  color: var(--warn);
+  border-color: rgba(217, 119, 6, 0.4);
+}
+
+.r-badge.scheduled {
+  background: var(--gd-soft);
+  color: var(--gd);
+  border-color: var(--gd-bd);
+}
+
+.r-badge.paid {
+  background: rgba(25, 158, 82, 0.14);
+  color: var(--ok);
+  border-color: rgba(25, 158, 82, 0.4);
+}
+
+.r-desc {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.r-notes {
+  font-size: 12.5px;
+  color: var(--mu);
+  margin-top: 2px;
+  font-weight: 400;
+}
+
+.r-fin-box {
+  background: var(--surface2);
+  border: 1px solid var(--ln);
+  border-radius: 11px;
+  padding: 11px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.r-fin-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.r-fin-meta {
+  font-size: 12.5px;
+  color: var(--mu);
+}
+
+.r-fin-meta b {
+  color: var(--tx);
+}
+
+.r-rem {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--tx);
+}
+
+.r-rem.overdue {
+  color: var(--err);
+}
+
+.r-rem.paid {
+  color: var(--ok);
+}
+
+.r-bar {
+  width: 100%;
+  height: 7px;
+  background: var(--bg2);
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.r-bar-fill {
+  height: 100%;
+  background: var(--gd);
+  border-radius: 99px;
+  transition: width 0.25s ease;
+}
+
+.r-bar-fill.done {
+  background: var(--ok);
+}
+
+.r-pays {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  border-top: 1px dashed var(--ln);
+  padding-top: 9px;
+}
+
+.r-pays-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--mu);
+  margin-bottom: 2px;
+}
+
+.r-pay-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--mu);
+  background: var(--surface2);
+  padding: 5px 9px;
+  border-radius: 8px;
+}
+
+.r-pay-item b {
+  color: var(--ok);
+}
+
+.pay-del-btn {
+  border: none;
+  background: transparent;
+  color: var(--mu);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
+.pay-del-btn:hover {
+  background: rgba(192, 57, 43, 0.14);
+  color: var(--err);
+}
+
+.r-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+
+.pay-summary {
+  background: var(--surface2);
+  border: 1px solid var(--ln);
+  border-radius: 11px;
+  padding: 11px 13px;
+  font-size: 13.5px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pay-summary .rem-highlight {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--gd);
+}
+
+.pay-amt-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+  flex-wrap: wrap;
+}
+
+.pay-amt-row .inp {
+  flex: 1 1 150px;
+}
+
+.pay-amt-row .btn {
+  white-space: nowrap;
 }

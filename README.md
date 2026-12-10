@@ -15,11 +15,11 @@ sz-perfumes/
 │   ├── config.js         # Configurações centrais (Supabase, WhatsApp e regra do combo)
 │   ├── catalogo-dados.js # Metadados de marcas/categorias e catálogo base offline
 │   ├── loja.js           # Busca, filtros, combo interativo, sacola e checkout WhatsApp
-│   └── admin.js          # Login, métricas, CRUD de produtos, upload de fotos e pedidos
+│   └── admin.js          # Login, métricas, CRUD de produtos, pedidos e contas a receber
 └── img/                  # Fotos locais otimizadas dos frascos
 ```
 
 ## Destaques
 - **Separação Visual por Marca & Linha:** Perfumes Árabes Originais (*Lattafa*, *Rasasi*, *Al Wataniah*), Perfumes Nacionais (*Natura*, *O Boticário*, *Eudora*), *Miniaturas 25ml* e *Body Splash 200ml*.
 - **Combo Interativo na Sacola:** cálculo automático do combo de Body Splash (`3 por R$ 100,00`) e botão de progresso com atalho direto para os disponíveis.
-- **Painel Admin (`admin.html`):** cadastro/edição de produtos, upload de fotos para o Supabase Storage, controle de estoque/ofertas com 1 toque e histórico de pedidos.
+- **Painel Admin (`admin.html`):** cadastro/edição de produtos, upload de fotos para o Supabase Storage, controle de estoque/ofertas com 1 toque, histórico de pedidos e módulo completo de **Contas a Receber (💰 A Receber)** com abatimentos parciais, barra de progresso, estorno de lançamentos e alerta de vencidos.
