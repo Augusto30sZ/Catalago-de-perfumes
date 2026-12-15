@@ -1,0 +1,43 @@
+name: Manter Supabase Ativo (Keep-Alive)
+
+on:
+  schedule:
+    # A cada 3 dias às 12:27 UTC (09:27 BRT), fora do minuto :00 para evitar fila do GitHub Actions
+    - cron: "27 12 */3 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping-supabase:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Ping Supabase PostgREST and Auth health
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          SUPABASE_URL="$(python3 -c 'import pathlib,re; m=re.search(r"SUPABASE_URL\s*:\s*[\x22\x27]([^\x22\x27]+)", pathlib.Path("js/config.js").read_text(encoding="utf-8")); assert m, "SUPABASE_URL ausente em js/config.js"; print(m.group(1).rstrip("/"))')"
+          SUPABASE_KEY="$(python3 -c 'import pathlib,re; m=re.search(r"SUPABASE_PUBLISHABLE_KEY\s*:\s*[\x22\x27]([^\x22\x27]+)", pathlib.Path("js/config.js").read_text(encoding="utf-8")); assert m, "SUPABASE_PUBLISHABLE_KEY ausente em js/config.js"; print(m.group(1))')"
+
+          check_endpoint() {
+            local label="$1"
+            local url="$2"
+            local status
+
+            status="$(curl -fsS -o /dev/null -w "%{http_code}" "${url}" -H "apikey: ${SUPABASE_KEY}")"
+            echo "${label}: HTTP ${status}"
+
+            if [[ "${status}" != "200" ]]; then
+              echo "Falha no keep-alive (${label}): esperado HTTP 200, recebido HTTP ${status}" >&2
+              exit 1
+            fi
+          }
+
+          check_endpoint "PostgREST (SELECT products)" "${SUPABASE_URL}/rest/v1/products?select=id&limit=1"
+          check_endpoint "Auth Health" "${SUPABASE_URL}/auth/v1/health"
