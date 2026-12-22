@@ -3,25 +3,30 @@
    ========================================================================== */
 
 window.SZ_BRAND_META = {
-  "Lattafa":        { order: 1, color: "#c9a35e", kicker: "🕌 Perfumaria Árabe Original · Importado", title: "Lattafa Perfumes" },
-  "Rasasi":         { order: 2, color: "#c9a35e", kicker: "🕌 Perfumaria Árabe Original · Importado", title: "Rasasi Perfumes" },
-  "Al Wataniah":    { order: 3, color: "#c9a35e", kicker: "🕌 Perfumaria Árabe Original · Importado", title: "Al Wataniah" },
-  "Armaf":          { order: 4, color: "#c9a35e", kicker: "🕌 Perfumaria Árabe Original · Importado", title: "Armaf Perfumes" },
-  "Natura":         { order: 5, color: "#d96b27", kicker: "🌿 Perfumaria Nacional Oficial", title: "Natura" },
-  "O Boticário":    { order: 6, color: "#1f7a54", kicker: "💚 Perfumaria Nacional Oficial", title: "O Boticário" },
-  "Eudora":         { order: 7, color: "#7a358a", kicker: "💜 Perfumaria Nacional Oficial", title: "Eudora" },
-  "Miniaturas":     { order: 8, color: "#b08d57", kicker: "💎 Frascos de Bolso · 25ml", title: "Miniaturas — Brand & Arabic Collection" },
-  "Brand & Arabic": { order: 9, color: "#c44569", kicker: "🌸 Linha Corporal 200ml · Combo 3 por R$ 100,00", title: "Body Splash — Brand & Arabic Collection" }
+  "Lattafa":           { order: 1,   color: "#c9a35e", kicker: "🕌 Perfumaria Árabe Original · Importado", title: "Lattafa Perfumes" },
+  "Rasasi":            { order: 2,   color: "#c9a35e", kicker: "🕌 Perfumaria Árabe Original · Importado", title: "Rasasi Perfumes" },
+  "Al Wataniah":       { order: 3,   color: "#c9a35e", kicker: "🕌 Perfumaria Árabe Original · Importado", title: "Al Wataniah" },
+  "Armaf":             { order: 4,   color: "#c9a35e", kicker: "🕌 Perfumaria Árabe Original · Importado", title: "Armaf Perfumes" },
+  "Natura":            { order: 5,   color: "#d96b27", kicker: "🌿 Perfumaria Nacional Oficial", title: "Natura" },
+  "O Boticário":       { order: 6,   color: "#1f7a54", kicker: "💚 Perfumaria Nacional Oficial", title: "O Boticário" },
+  "Eudora":            { order: 7,   color: "#7a358a", kicker: "💜 Perfumaria Nacional Oficial", title: "Eudora" },
+  "Dream Brand":       { order: 7.5, color: "#c9a35e", kicker: "✨ Inspirados Importados · 80ml", title: "Dream Brand Collection" },
+  "Miniaturas":        { order: 8,   color: "#b08d57", kicker: "💎 Frascos de Bolso · 25ml", title: "Miniaturas — Brand, Dream & Arabic Collection" },
+  "Arabic Collection": { order: 8.2, color: "#b08d57", kicker: "💎 Perfumaria Árabe · 25ml", title: "Arabic Collection" },
+  "Isabelle La Belle": { order: 8.4, color: "#b56576", kicker: "🌸 Perfumaria Árabe Corporal & Hidratação", title: "Isabelle La Belle" },
+  "Brand Collection":  { order: 8.6, color: "#c44569", kicker: "🌸 Body Splash Importado · 250ml", title: "Body Splash — Brand Collection (250ml)" },
+  "Brand & Arabic":    { order: 9,   color: "#c44569", kicker: "🌸 Linha Corporal 200ml · Combo 3 por R$ 100,00", title: "Body Splash — Brand & Arabic Collection" }
 };
 
 window.SZ_CATEGORIES = [
-  { id: "Todos",       label: "✨ Todos",             always: true },
+  { id: "Todos",       label: "✨ Todos",                always: true },
   { id: "Árabes",      label: "🕌 Perfumes Árabes" },
-  { id: "Perfumes",    label: "🧴 Perfumes Nacionais" },
+  { id: "Perfumes",    label: "🧴 Perfumes" },
   { id: "Miniaturas",  label: "💎 Miniaturas" },
   { id: "Body Splash", label: "🌸 Body Splash" },
+  { id: "Hidratantes", label: "✨ Hidratantes & Cremes" },
   { id: "Ofertas",     label: "🔥 Ofertas" },
-  { id: "Favoritos",   label: "❤️ Favoritos",         always: true }
+  { id: "Favoritos",   label: "❤️ Favoritos",            always: true }
 ];
 
 /* Converte tupla compacta do catálogo offline em objeto legível */
@@ -101,7 +106,22 @@ var RAW_FALLBACK = [
   ["Body Splash Angel Mugler", 35, "Brand & Arabic", 0, "img/bs-angel-mugler.jpg", "Body Splash", "Feminino", "200ml · Body Splash", "Oriental Gourmand", "Body Brand Collection · Inspiração Angel Mugler (frutas vermelhas, algodão-doce, caramelo, baunilha e patchouli)"],
   ["Body Splash Ferrari Black", 35, "Brand & Arabic", 0, "img/bs-ferrari-black.jpg", "Body Splash", "Masculino", "200ml · Body Splash", "Aromático Amadeirado", "Body Brand Collection · Inspiração Ferrari Black (maçã, ameixa, bergamota, canela, cedro e baunilha)"],
   ["Body Splash Phantom", 35, "Brand & Arabic", 0, "img/bs-phantom.jpg", "Body Splash", "Masculino", "200ml · Body Splash", "Aromático Cítrico Cremoso", "Body Brand Collection · Inspiração Phantom Paco Rabanne (limão siciliano, lavanda cremosa, baunilha e vetiver)"],
-  ["Body Splash Erba Pura", 35, "Brand & Arabic", 0, "img/bs-erba-pura.jpg", "Body Splash", "Compartilhável", "200ml · Body Splash", "Frutal Cítrico Almiscarado", "Body Brand Collection · Inspiração Erba Pura (laranja siciliana, frutas mediterrâneas, almíscar branco e âmbar)"]
+  ["Body Splash Erba Pura", 35, "Brand & Arabic", 0, "img/bs-erba-pura.jpg", "Body Splash", "Compartilhável", "200ml · Body Splash", "Frutal Cítrico Almiscarado", "Body Brand Collection · Inspiração Erba Pura (laranja siciliana, frutas mediterrâneas, almíscar branco e âmbar)"],
+
+  /* === NOVOS FEMININOS (Miniaturas 25ml · Dream Brand 80ml · Body Splashes 250/300ml · Hidratantes) === */
+  ["La Belle (Nº 324)", 85, "Brand Collection", 0, "img/mini-la-belle.jpg", "Miniaturas", "Feminino", "25ml · EDP", "Oriental Baunilha Frutal", "Brand Collection Nº 324 · Inspiração La Belle Jean Paul Gaultier (pêra suculenta, bergamota, vetiver, couro suave e fava de baunilha)"],
+  ["Scandal Intense (Nº 446)", 85, "Brand Collection", 0, "img/mini-scandal-intense.jpg", "Miniaturas", "Feminino", "25ml · EDP", "Floral Frutal Intenso", "Brand Collection Nº 446 (Gossip Intense) · Inspiração Scandal Intense (framboesa, flor de laranjeira, tuberosa, jasmim sambac e nota leitosa adocicada)"],
+  ["356 - J'adore White", 80, "Brand Collection", 0, "img/mini-jadore-white.jpg", "Miniaturas", "Feminino", "25ml · EDP", "Floral Branco Fresco", "Brand Collection Nº 356 (Jade White) · Inspiração J'adore Parfum d'Eau Dior (jasmim sambac, néroli, magnólia branca, rosa damascena e madressilva)"],
+  ["105 - Lady Million", 80, "Brand Collection", 0, "img/mini-lady-million-105.jpg", "Miniaturas", "Feminino", "25ml · EDP", "Floral Frutal Ambarado", "Brand Collection Nº 105 · Inspiração Lady Million Paco Rabanne (framboesa, néroli, limão, flor de laranjeira, jasmim, mel branco, patchouli e âmbar)"],
+  ["177 - Chloé", 90, "Dream Brand", 0, "img/mini-chloe-177.jpg", "Miniaturas", "Feminino", "25ml · Parfum", "Floral Fresco Atalcado", "Dream Brand Collection Nº 177 (Khloe) · Inspiração Chloé Eau de Parfum (peônia, lichia, frésia, rosa, lírio-do-vale, magnólia, cedro e âmbar)"],
+  ["Fakhar Rose (Miniatura)", 90, "Arabic Collection", 0, "img/mini-fakhar-rose.jpg", "Miniaturas", "Feminino", "25ml · EDP", "Floral Oriental Árabe", "Arabic Collection Nº A016 · Inspiração Fakhar Rose Lattafa (frutas luminosas, romã, lírio, tuberosa, jasmim, gardênia, peônia, baunilha e almíscar branco)"],
+  ["087 - Olympéa (80ml)", 215, "Dream Brand", 0, "img/dream-olympea-087.jpg", "Perfumes", "Feminino", "80ml · Parfum", "Oriental Floral Salgado", "Dream Brand Collection Nº G-087 (Only Love) · Inspiração Olympéa Paco Rabanne (tangerina verde, jasmim aquático, flor de gengibre, baunilha salgada, sândalo e caxemira)"],
+  ["Body Splash Fakhar Rose (300ml)", 120, "Isabelle La Belle", 0, "img/body-isabelle-fakhar-rose.jpg", "Body Splash", "Feminino", "300ml · Body Splash", "Floral Oriental Árabe", "Isabelle La Belle Perfumed Body Splash · Inspiração Fakhar Rose (romã, aldeídos, tuberosa, jasmim, gardênia, peônia, baunilha cremosa e almíscar)"],
+  ["Body Splash Sabah Al Ward (300ml)", 120, "Isabelle La Belle", 0, "img/body-isabelle-sabah-al-ward.jpg", "Body Splash", "Feminino", "300ml · Body Splash", "Floral Ambarado Árabe", "Isabelle La Belle Perfumed Spray · Inspiração Sabah Al Ward (pimenta rosa, mandarina, flor de laranjeira, semente de cacau, baunilha, fava tonka e patchouli)"],
+  ["Body Splash Yara Moi (300ml)", 120, "Isabelle La Belle", 0, "img/body-isabelle-yara-moi.jpg", "Body Splash", "Feminino", "300ml · Body Splash", "Floral Branco Gourmand", "Isabelle La Belle Perfumed Spray · Inspiração Yara Moi Lattafa (pêssego, jasmim, caramelo cremoso, âmbar, patchouli e sândalo)"],
+  ["Body Splash Scandal (Tradicional)", 105, "Brand Collection", 0, "img/body-scandal-tradicional.jpg", "Body Splash", "Feminino", "250ml · Body Splash", "Chypre Floral Mel", "Brand Collection Body Splash Nº 136 · Inspiração Scandal Jean Paul Gaultier (laranja sanguínea, mandarina, mel dourado, gardênia, flor de laranjeira, pêssego e caramelo)"],
+  ["Body Splash 212 VIP Rosé (Tradicional)", 105, "Brand Collection", 0, "img/body-212-vip-rose.jpg", "Body Splash", "Feminino", "250ml · Body Splash", "Floral Frutal Sofisticado", "Brand Collection Body Splash Nº 034 · Inspiração 212 VIP Rosé Carolina Herrera (champanhe rosé, pimenta rosa, flor de pêssego, rosa, almíscar branco e notas amadeiradas)"],
+  ["Hidratante Perfumado Angel", 110, "Isabelle La Belle", 0, "img/hidratante-angel.jpg", "Hidratantes", "Feminino", "200ml · Loção Perfumada", "Oriental Gourmand", "Isabelle La Belle Parfum en Lait (Loção Hidratante Corporal Perfumada) · Inspiração Angel Mugler (algodão-doce, frutas vermelhas, mel, caramelo, baunilha, chocolate e patchouli)"]
 ];
 
 window.SZ_FALLBACK_PRODUCTS = RAW_FALLBACK.map(createFallbackItem);

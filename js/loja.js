@@ -113,7 +113,7 @@
     renderCatalog();
   }
   function isComboSplash(item) {
-    return item.category === "Body Splash" && item.brand === "Brand & Arabic";
+    return item.category === "Body Splash" && item.brand === "Brand & Arabic" && item.price <= 40;
   }
 
   function isOfferItem(item) {
