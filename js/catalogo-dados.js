@@ -4,9 +4,12 @@
 
 window.SZ_BRAND_META = {
   "Lattafa":           { order: 1,   color: "#c9a35e", kicker: "🕌 Perfumaria Árabe Original · Importado", title: "Lattafa Perfumes" },
+  "Afnan":             { order: 1.5, color: "#c9a35e", kicker: "🕌 Perfumaria Árabe Original · Importado", title: "Afnan Perfumes" },
   "Rasasi":            { order: 2,   color: "#c9a35e", kicker: "🕌 Perfumaria Árabe Original · Importado", title: "Rasasi Perfumes" },
+  "French Avenue":     { order: 2.5, color: "#c9a35e", kicker: "🕌 Perfumaria Árabe Original · Importado", title: "French Avenue" },
   "Al Wataniah":       { order: 3,   color: "#c9a35e", kicker: "🕌 Perfumaria Árabe Original · Importado", title: "Al Wataniah" },
   "Armaf":             { order: 4,   color: "#c9a35e", kicker: "🕌 Perfumaria Árabe Original · Importado", title: "Armaf Perfumes" },
+  "Bidaya":            { order: 4.5, color: "#c9a35e", kicker: "🕌 Perfumaria Árabe Original · Importado", title: "Bidaya Parfums" },
   "Natura":            { order: 5,   color: "#d96b27", kicker: "🌿 Perfumaria Nacional Oficial", title: "Natura" },
   "O Boticário":       { order: 6,   color: "#1f7a54", kicker: "💚 Perfumaria Nacional Oficial", title: "O Boticário" },
   "Eudora":            { order: 7,   color: "#7a358a", kicker: "💜 Perfumaria Nacional Oficial", title: "Eudora" },
@@ -53,12 +56,28 @@ var RAW_FALLBACK = [
   /* === LATTAFA (Árabes Originais) === */
   ["Asad Tradicional", 299.9, "Lattafa", 0, "img/asad-tradicional.jpg", "Árabes", "Masculino", "100ml · EDP", "Oriental Especiado", "Pimenta preta, tabaco, abacaxi, café, baunilha, âmbar e madeiras nobres"],
   ["Asad Bourbon", 349.9, "Lattafa", 0, "img/asad-bourbon.jpg", "Árabes", "Masculino", "100ml · EDP", "Oriental Especiado Gourmand", "Ameixa Mirabelle, pimenta rosa, lavanda, cacau, noz-moscada e baunilha Bourbon"],
+  ["Asad Elixir", 329.9, "Lattafa", 0, "img/asad-elixir.jpg", "Árabes", "Masculino", "100ml · EDP", "Oriental Amadeirado Especiado", "Pimenta rosa, açafrão, toranja, tabaco encorpado, cedro, baunilha, patchouli, olíbano, cashmeran e âmbar seco"],
+  ["Fakhar Rose", 319.9, "Lattafa", 0, "img/fakhar-rose.jpg", "Árabes", "Feminino", "100ml · EDP", "Floral Branco Oriental", "Lattafa Pride · Frutas luminosas, romã, lírio, tuberosa, jasmim, gardênia, ylang-ylang, peônia, rosa, baunilha, ambroxan e almíscar branco"],
+  ["Art of Arabia I", 329.9, "Lattafa", 0, "img/art-of-arabia-i.jpg", "Árabes", "Masculino", "100ml · EDP", "Cítrico Aromático Especiado", "Lattafa Pride · Bergamota luminosa, hortelã fresca, chá preto, gengibre, lavanda, ambroxan, olíbano (incenso) e canela"],
+
+  /* === AFNAN (Árabes Originais) === */
+  ["Supremacy Collector's Edition", 589.9, "Afnan", 0, "img/afnan-supremacy-collectors.jpg", "Árabes", "Masculino", "100ml · EDP", "Chypre Frutal Amadeirado", "Abacaxi, bergamota, maçã, flores brancas, flor de laranjeira, bétula defumada, âmbar, musgo de carvalho, almíscar e ambergris"],
 
   /* === RASASI (Árabes Originais) === */
   ["Hawas Black", 299.9, "Rasasi", 0, "img/hawas-black.jpg", "Árabes", "Masculino", "100ml · EDP", "Chypre Amadeirado Frutal", "Abacaxi, bergamota, toranja, cedro, patchouli, âmbar e musgo de carvalho"],
 
+  /* === FRENCH AVENUE (Árabes Originais) === */
+  ["Liquid Brun", 399.9, "French Avenue", 0, "img/liquid-brun.jpg", "Árabes", "Masculino", "100ml · EDP", "Oriental Baunilha Especiado", "Canela, flor de laranjeira, cardamomo, bergamota, baunilha Bourbon, elemi, pralinê, ambroxan, madeira guaiac e almíscar"],
+
   /* === AL WATANIAH (Árabes Originais) === */
   ["Sabah Al Ward Delilah", 260, "Al Wataniah", 0, "img/sabah-al-ward-delilah.jpg", "Árabes", "Feminino", "100ml · EDP", "Floral Frutal Gourmand", "Bergamota, lichia, frutas vermelhas, flores brancas, marshmallow, baunilha cremosa e almíscar"],
+  ["Sabah Al Ward", 199.9, "Al Wataniah", 0, "img/sabah-al-ward.jpg", "Árabes", "Feminino", "100ml · EDP", "Floral Oriental Ambarado", "Pimenta rosa, mandarina fresca, flor de laranjeira, semente de cacau, jasmim sambac, baunilha cremosa, fava tonka e patchouli"],
+
+  /* === ARMAF (Árabes Originais) === */
+  ["Club de Nuit Élite", 439.9, "Armaf", 0, "img/club-de-nuit-elite.jpg", "Árabes", "Masculino", "105ml · EDP", "Cítrico Aromático Amadeirado", "Pimenta de Sichuan, bergamota, pimenta rosa, chá verde, maçã, rosa de Maio, groselha preta, gerânio, vetiver, cashmeran, cedro, âmbar e almíscar"],
+
+  /* === BIDAYA (Árabes Originais) === */
+  ["Maktub La Vie", 289.9, "Bidaya", 0, "img/bidaya-maktub-la-vie.jpg", "Árabes", "Compartilhável", "100ml · EDP", "Oriental Especiado Tropical", "Manga suculenta, frutas tropicais, toranja, limão siciliano, cássia, gengibre, íris, noz-moscada, âmbar, almíscar e cedro"],
 
   /* === NATURA === */
   ["Una Tradicional", 330, "Natura", 0, "img/una-tradicional.jpg", "Perfumes", "Feminino", "75ml · Deo Parfum", "Adocicado Intenso", "Morango, amora, rosa damascena, pralinê, ganache, sândalo e musk"],
