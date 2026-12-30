@@ -4,6 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Política de Privacidade e Termos · SZ Perfumes &amp; Presentes</title>
+  <meta name="description" content="Política de Privacidade (LGPD), Termos de Uso (CDC) e Transparência sobre Marcas da loja SZ Perfumes &amp; Presentes em Parnaíba - PI.">
+  <meta name="theme-color" content="#09090b">
+  <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
+  <link rel="canonical" href="https://augusto30sz.github.io/Catalago-de-perfumes/privacidade.html">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="SZ Perfumes &amp; Presentes">
+  <meta property="og:title" content="Política de Privacidade e Termos · SZ Perfumes &amp; Presentes">
+  <meta property="og:description" content="Transparência no tratamento de dados (LGPD), regras de compra (CDC) e aviso sobre marcas.">
+  <meta property="og:url" content="https://augusto30sz.github.io/Catalago-de-perfumes/privacidade.html">
+  <meta property="og:image" content="https://augusto30sz.github.io/Catalago-de-perfumes/img/og-cover.jpg">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("sz_theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.setAttribute("data-theme", savedTheme);
+      }
+    } catch (e) {}
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -61,7 +80,7 @@
           <strong>Consulta automática de CEP:</strong> ao digitar seu CEP na sacola, apenas os 8 dígitos do CEP são enviados à API pública <em>BrasilAPI</em> exclusivamente para preencher rua, bairro e cidade.
         </li>
         <li>
-          <strong>Armazenamento local no navegador:</strong> salvamos apenas sua lista de favoritos (<code>sz_favs</code>) no <code>localStorage</code> do seu próprio dispositivo. <strong>Não utilizamos cookies de rastreamento, pixels de anúncios nem comercializamos seus dados com terceiros.</strong>
+          <strong>Armazenamento local no navegador:</strong> salvamos apenas sua lista de favoritos (<code>sz_favs</code>), itens da sacola (<code>sz_cart</code>), preferência visual de tema claro/escuro (<code>sz_theme</code>) e cache temporário de produtos da vitrine (<code>sz_products_cache_v1</code>) no <code>localStorage</code> do seu próprio dispositivo. <strong>Não utilizamos cookies de rastreamento, pixels de anúncios nem comercializamos seus dados com terceiros.</strong>
         </li>
         <li>
           <strong>Vendas combinadas com pagamento posterior:</strong> nos atendimentos realizados diretamente com a loja sob condição de entrada e saldo a pagar, registramos nome, contato, valores e histórico de pagamentos exclusivamente para controle financeiro e exercício regular de direitos (art. 7º, V e VI da LGPD).
@@ -146,7 +165,9 @@
           var root = document.documentElement;
           var cur = root.getAttribute("data-theme");
           var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme:dark)").matches;
-          root.setAttribute("data-theme", cur === "dark" || (!cur && prefersDark) ? "light" : "dark");
+          var next = cur === "dark" || (!cur && prefersDark) ? "light" : "dark";
+          root.setAttribute("data-theme", next);
+          try { localStorage.setItem("sz_theme", next); } catch (e) {}
         };
       }
     })();

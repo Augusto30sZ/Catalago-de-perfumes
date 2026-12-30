@@ -128,4 +128,111 @@ test.describe("Vitrine — Catálogo, Busca, Filtros, Tema, Favoritos e Ficha Ol
     await page.locator("#toastBagBtn").click();
     await expect(page.locator("#drawerBg")).toBeVisible();
   });
+
+  test("test_should_persist_cart_and_selected_theme_across_page_reloads", async ({ page }) => {
+    const html = page.locator("html");
+
+    await page.locator("#themeBtn").click();
+    const chosenTheme = await html.getAttribute("data-theme");
+    expect(["dark", "light"]).toContain(chosenTheme);
+
+    await productCardByName(page, "Asad Bourbon").locator("[data-add]").click();
+    await expect(page.locator("#bagCnt")).toHaveText("1");
+    await expect(page.locator("#barTotal")).toHaveText("R$ 349,90");
+
+    await Promise.all([
+      page.waitForResponse(
+        (res) => res.url().includes("/rest/v1/products") && res.request().method() === "GET"
+      ),
+      page.reload()
+    ]);
+
+    await expect(html).toHaveAttribute("data-theme", chosenTheme);
+    await expect(page.locator("#bagCnt")).toHaveText("1");
+    await expect(page.locator("#barTotal")).toHaveText("R$ 349,90");
+
+    const cachedProducts = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem("sz_products_cache_v1") || "[]")
+    );
+    expect(cachedProducts).toHaveLength(MOCK_STORE_PRODUCTS.length);
+  });
+
+  test("test_should_expose_seo_favicon_and_open_graph_preview_tags", async ({ page }) => {
+    await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href", "img/favicon.svg");
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+      "content",
+      /SZ Perfumes/
+    );
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+      "content",
+      "https://augusto30sz.github.io/Catalago-de-perfumes/img/og-cover.jpg"
+    );
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+      "content",
+      /Parnaíba/
+    );
+  });
+});
+
+test.describe("Vitrine — Deep Linking, Compartilhamento e Carregamento sem Flash", () => {
+  test("test_should_open_product_modal_directly_from_url_deep_link_and_share_link", async ({ page }) => {
+    await setupStoreMocks(page);
+
+    await Promise.all([
+      page.waitForResponse(
+        (res) => res.url().includes("/rest/v1/products") && res.request().method() === "GET"
+      ),
+      page.goto("/?produto=arabes-lattafa-asad-bourbon")
+    ]);
+
+    await expect(page.locator("#detailModal")).toBeVisible();
+    await expect(page.locator("#mName")).toHaveText("Asad Bourbon");
+
+    await page.locator("#mShareBtn").click();
+    await expect(page.locator("#szToast")).toContainText("Link do perfume copiado!");
+
+    const sharedUrl = await page.evaluate(() => window.__lastSharedProductUrl);
+    expect(sharedUrl).toContain("?produto=arabes-lattafa-asad-bourbon");
+
+    await page.locator("#closeModal").click();
+    await expect(page.locator("#detailModal")).toBeHidden();
+    expect(page.url()).not.toContain("produto=");
+  });
+
+  test("test_should_show_skeleton_instead_of_stale_fallback_during_first_load", async ({ page }) => {
+    let releaseProducts;
+    const gate = new Promise((resolve) => {
+      releaseProducts = resolve;
+    });
+
+    await page.route("**/*supabase.co/**", async (route) => {
+      const url = route.request().url();
+      if (url.includes("/rest/v1/products")) {
+        await gate;
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json; charset=utf-8",
+          headers: { "access-control-allow-origin": "*" },
+          body: JSON.stringify(MOCK_STORE_PRODUCTS)
+        });
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json; charset=utf-8",
+        headers: { "access-control-allow-origin": "*" },
+        body: "[]"
+      });
+    });
+
+    await page.goto("/");
+
+    /* Enquanto o Supabase ainda não respondeu na 1ª visita, exibe skeleton (0 cards antigos piscando) */
+    await expect(page.locator("#showcase .skel-card")).toHaveCount(8);
+    await expect(page.locator("#showcase .card")).toHaveCount(0);
+
+    releaseProducts();
+
+    await expect(page.locator("#resCount")).toContainText(`${MOCK_STORE_PRODUCTS.length} itens exibidos`);
+    await expect(page.locator("#showcase .skel-card")).toHaveCount(0);
+  });
 });

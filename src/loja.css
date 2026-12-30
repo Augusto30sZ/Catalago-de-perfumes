@@ -974,6 +974,17 @@ main#showcase {
   @apply mt-auto flex flex-col gap-2 pt-1.5;
 }
 
+.m-share-btn {
+  @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl p-2.5 text-[13px] font-semibold transition-colors;
+  border: 1px solid var(--ln);
+  background: var(--surface2);
+  color: var(--tx);
+}
+
+.m-share-btn:hover {
+  border-color: var(--tx);
+}
+
 .m-wa-ask {
   @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-transparent p-2.5 text-[13px] font-semibold transition-colors;
   border: 1px solid var(--ln);
