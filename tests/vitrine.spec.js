@@ -165,7 +165,7 @@ test.describe("Vitrine — Catálogo, Busca, Filtros, Tema, Favoritos e Ficha Ol
     );
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
       "content",
-      "https://augusto30sz.github.io/Catalago-de-perfumes/img/og-cover.jpg"
+      "https://sz-perfumes.vercel.app/img/og-cover.jpg"
     );
     await expect(page.locator('meta[name="description"]')).toHaveAttribute(
       "content",
