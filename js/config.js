@@ -13,10 +13,10 @@ window.SZ_CONFIG = {
   },
 
   LEGAL: {
-    STORE_NAME: "SZ Perfumes & Presentes",
-    OWNER_NAME: "SZ Perfumes & Presentes",
-    DOCUMENT: "Informe seu CNPJ ou CPF aqui",
-    CITY_STATE: "Piauí — Brasil",
+    STORE_NAME: "SZ Perfumes e Presentes",
+    OWNER_NAME: "SZ Perfumes e Presentes",
+    DOCUMENT: "116.295.713-18",
+    CITY_STATE: "Parnaíba - Piauí",
     CONTACT_EMAIL: "augusto.souza.dev@outlook.com",
     WHATSAPP_DISPLAY: "(86) 92140-1507",
     UPDATED_AT: "30/12/2026"

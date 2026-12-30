@@ -22,6 +22,8 @@ test.describe("Política de Privacidade, Termos (CDC/LGPD) e Aviso de Marcas", (
 
     await expect(page.locator("h1")).toContainText("POLÍTICA DE PRIVACIDADE");
     await expect(page.locator("#identificacao")).toContainText("7.962/2013");
+    await expect(page.locator("#legalOwner")).toHaveText("SZ Perfumes e Presentes");
+    await expect(page.locator("#legalCity")).toHaveText("Parnaíba - Piauí");
     await expect(page.locator("#privacidade")).toContainText("13.709/2018");
     await expect(page.locator("#privacidade")).toContainText("BrasilAPI");
     await expect(page.locator("#termos")).toContainText("art. 49 do CDC");
