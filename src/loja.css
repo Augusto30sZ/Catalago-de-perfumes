@@ -1093,10 +1093,77 @@ main#showcase {
 .disc-line {
   @apply hidden justify-between text-[13px] font-bold;
   color: var(--wa);
+  font-variant-numeric: tabular-nums;
 }
 
 .disc-line.show {
   display: flex;
+}
+
+.fee-line {
+  @apply hidden justify-between text-[13px] font-semibold;
+  color: var(--mu);
+  font-variant-numeric: tabular-nums;
+}
+
+.fee-line.show {
+  display: flex;
+}
+
+.fee-line.free {
+  color: var(--wa);
+  font-weight: 700;
+}
+
+.zone-wrap.hidden {
+  display: none;
+}
+
+.coupon-row {
+  @apply flex items-center gap-2;
+}
+
+.coupon-inp {
+  @apply font-semibold uppercase tracking-wider placeholder:font-normal placeholder:normal-case placeholder:tracking-normal;
+}
+
+.coupon-btn {
+  @apply shrink-0 cursor-pointer rounded-xl px-3.5 py-2.5 text-xs font-bold transition-all duration-150;
+  background: var(--ac);
+  color: var(--ac-tx);
+  border: 1px solid var(--ac);
+}
+
+.coupon-btn:hover:not(:disabled) {
+  opacity: 0.88;
+}
+
+.coupon-btn.remove {
+  background: var(--surface2);
+  color: var(--tx);
+  border-color: var(--ln);
+}
+
+.coupon-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.coupon-status {
+  @apply -mt-1 hidden text-xs font-semibold;
+  color: var(--mu);
+}
+
+.coupon-status.show {
+  display: block;
+}
+
+.coupon-status.ok {
+  color: var(--wa);
+}
+
+.coupon-status.err {
+  color: var(--pr);
 }
 
 .form-sec {

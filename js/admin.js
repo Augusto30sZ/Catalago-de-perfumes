@@ -10,14 +10,14 @@
   function showMsg(el, text, type) {
     if (!el) return;
     el.textContent = text;
-    el.className = "msg " + type;
+    el.className = text ? "msg " + type : "msg";
   }
 
   const cfg = window.SZ_CONFIG;
   if (!window.supabase || !cfg) {
     showMsg(
       $("loginMsg"),
-      "Não foi possível iniciar a conexão com o banco (Supabase CDN bloqueado ou js/config.js ausente). Desative bloqueadores de anúncio ou verifique sua internet.",
+      "Não foi possível iniciar a conexão com o banco (SDK local ou js/config.js ausente).",
       "err"
     );
     return;
@@ -28,6 +28,17 @@
   let products = [];
   let orders = [];
   let receivables = [];
+  let coupons = [];
+  let deliveryZones = [];
+  let storeSettings = {
+    pix_key: "",
+    pix_beneficiary: (cfg.LEGAL && cfg.LEGAL.STORE_NAME) || "SZ Perfumes e Presentes"
+  };
+  let opsLoaded = false;
+
+  /* Cache temporário da foto já otimizada em WebP 600×600 antes de salvar o produto */
+  let pendingOptimizedImage = null;
+  let previewObjectUrl = null;
 
   /* ------------------------------------------------------------------------
      1. Utilitários
@@ -59,6 +70,13 @@
     return `${parts[2]}/${parts[1]}/${parts[0]}`;
   }
 
+  function getProductStockQty(p) {
+    if (p.stock_qty != null && !Number.isNaN(Number(p.stock_qty))) {
+      return Math.max(0, Math.trunc(Number(p.stock_qty)));
+    }
+    return p.in_stock ? 1 : 0;
+  }
+
   function getRemaining(rec) {
     const diff = Number(rec.total_amount || 0) - Number(rec.paid_amount || 0);
     return Math.max(0, Math.round(diff * 100) / 100);
@@ -70,6 +88,22 @@
 
   function isDueToday(rec) {
     return rec.status === "pendente" && Boolean(rec.due_date) && rec.due_date === todayLocal();
+  }
+
+  function normalizeWhatsAppPhone(rawPhone) {
+    const digits = String(rawPhone || "").replace(/\D/g, "");
+    if (!digits) return "";
+    if ((digits.length === 10 || digits.length === 11) && !digits.startsWith("55")) {
+      return "55" + digits;
+    }
+    return digits;
+  }
+
+  function revokePreviewUrl() {
+    if (previewObjectUrl) {
+      URL.revokeObjectURL(previewObjectUrl);
+      previewObjectUrl = null;
+    }
   }
 
   /* ------------------------------------------------------------------------
@@ -103,7 +137,12 @@
 
     $("loginView").classList.add("hidden");
     $("appView").classList.remove("hidden");
-    await Promise.all([loadProducts(), loadOrders(), loadReceivables()]);
+    await Promise.all([
+      loadProducts(),
+      loadOrders(),
+      loadReceivables(),
+      loadOpsData()
+    ]);
   }
 
   async function handleLogin(e) {
@@ -176,6 +215,66 @@
     renderStats();
     updateRecTabBadge();
     renderReceivables();
+    if (orders.length > 0) {
+      renderOrders();
+    }
+  }
+
+  async function loadOpsData() {
+    await Promise.all([
+      loadStoreSettings(),
+      loadCoupons(),
+      loadDeliveryZones()
+    ]);
+    opsLoaded = true;
+  }
+
+  async function loadStoreSettings() {
+    const { data, error } = await sb
+      .from("store_settings")
+      .select("*")
+      .eq("id", 1);
+
+    if (!error && Array.isArray(data) && data.length > 0) {
+      storeSettings = {
+        pix_key: data[0].pix_key || "",
+        pix_beneficiary: data[0].pix_beneficiary || "SZ Perfumes e Presentes"
+      };
+    }
+
+    const pixInp = $("sPixKey");
+    const benInp = $("sPixBeneficiary");
+    if (pixInp && document.activeElement !== pixInp) {
+      pixInp.value = storeSettings.pix_key || "";
+    }
+    if (benInp && document.activeElement !== benInp) {
+      benInp.value = storeSettings.pix_beneficiary || "";
+    }
+  }
+
+  async function loadCoupons() {
+    const { data, error } = await sb
+      .from("coupons")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (!error && Array.isArray(data)) {
+      coupons = data;
+      renderCoupons();
+    }
+  }
+
+  async function loadDeliveryZones() {
+    const { data, error } = await sb
+      .from("delivery_zones")
+      .select("*")
+      .order("sort_order", { ascending: true })
+      .order("neighborhood", { ascending: true });
+
+    if (!error && Array.isArray(data)) {
+      deliveryZones = data;
+      renderDeliveryZones();
+    }
   }
 
   function updateRecTabBadge() {
@@ -219,7 +318,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     4. Gestão de Produtos (Listagem, Toggles Rápidos & Exclusão)
+     4. Gestão de Produtos (Estoque Quantitativo, Toggles Rápidos & Exclusão)
      ------------------------------------------------------------------------ */
   function renderProducts() {
     const query = $("aSearch").value.trim().toLowerCase();
@@ -239,6 +338,9 @@
 
     wrap.innerHTML = "";
     list.forEach((p) => {
+      const qty = getProductStockQty(p);
+      const inStock = qty > 0 && Boolean(p.in_stock);
+
       const row = document.createElement("div");
       row.className = "p-row" + (!p.is_active ? " off" : "");
       row.innerHTML = `
@@ -250,29 +352,67 @@
         </div>
         <div class="p-price">${formatMoney(p.price)}</div>
         <div class="p-ctrl">
-          <button class="pill-tog ${p.in_stock ? "ok" : "err"}" data-tog="in_stock">${p.in_stock ? "● Em estoque" : "✕ Esgotado"}</button>
-          <button class="pill-tog ${p.is_promo ? "gold" : ""}" data-tog="is_promo">🔥 Oferta</button>
-          <button class="pill-tog ${p.is_active ? "ok" : ""}" data-tog="is_active">${p.is_active ? "Visível" : "Oculto"}</button>
-          <button class="btn sm" data-edit="1">Editar</button>
-          <button class="btn sm danger" data-del="1">Excluir</button>
+          <div class="stk-ctrl" title="Quantidade disponível em estoque">
+            <button type="button" class="stk-btn" data-stk="-1" aria-label="Diminuir estoque">−</button>
+            <span class="stk-num" data-stk-num>${qty} un.</span>
+            <button type="button" class="stk-btn" data-stk="+1" aria-label="Aumentar estoque">+</button>
+          </div>
+          <button type="button" class="pill-tog ${inStock ? "ok" : "err"}" data-tog="in_stock">${inStock ? "● Em estoque" : "✕ Esgotado"}</button>
+          <button type="button" class="pill-tog ${p.is_promo ? "gold" : ""}" data-tog="is_promo">🔥 Oferta</button>
+          <button type="button" class="pill-tog ${p.is_active ? "ok" : ""}" data-tog="is_active">${p.is_active ? "Visível" : "Oculto"}</button>
+          <button type="button" class="btn sm" data-edit="1">Editar</button>
+          <button type="button" class="btn sm danger" data-del="1">Excluir</button>
         </div>
       `;
 
       row.onclick = async (e) => {
-        const field = e.target.getAttribute("data-tog");
-        if (field) {
+        const stkBtn = e.target.closest("[data-stk]");
+        if (stkBtn) {
+          const delta = Number(stkBtn.getAttribute("data-stk"));
+          const nextQty = Math.max(0, qty + delta);
+          if (nextQty === qty) return;
+
+          const nextInStock = nextQty > 0;
+          const { error } = await sb
+            .from("products")
+            .update({ stock_qty: nextQty, in_stock: nextInStock })
+            .eq("id", p.id);
+
+          if (error) {
+            alert("Erro ao ajustar estoque: " + error.message);
+            return;
+          }
+          p.stock_qty = nextQty;
+          p.in_stock = nextInStock;
+          renderStats();
+          renderProducts();
+          return;
+        }
+
+        const togBtn = e.target.closest("[data-tog]");
+        if (togBtn) {
+          const field = togBtn.getAttribute("data-tog");
           const nextValue = !p[field];
-          const { error } = await sb.from("products").update({ [field]: nextValue }).eq("id", p.id);
+          const patch = { [field]: nextValue };
+
+          if (field === "in_stock") {
+            patch.stock_qty = nextValue ? Math.max(1, qty) : 0;
+          }
+
+          const { error } = await sb.from("products").update(patch).eq("id", p.id);
           if (error) {
             alert("Erro ao atualizar: " + error.message);
             return;
           }
-          p[field] = nextValue;
+          Object.assign(p, patch);
           renderStats();
           renderProducts();
-        } else if (e.target.getAttribute("data-edit")) {
+          return;
+        }
+
+        if (e.target.closest("[data-edit]")) {
           openProdModal(p);
-        } else if (e.target.getAttribute("data-del")) {
+        } else if (e.target.closest("[data-del]")) {
           if (!confirm(`Tem certeza que deseja excluir "${p.name}"?`)) return;
           const { error } = await sb.from("products").delete().eq("id", p.id);
           if (error) {
@@ -288,8 +428,38 @@
   }
 
   /* ------------------------------------------------------------------------
-     5. Gestão de Pedidos
+     5. Gestão de Pedidos (Baixa Automática de Estoque + Ponte p/ A Receber)
      ------------------------------------------------------------------------ */
+  function openRecFromOrder(order) {
+    $("recFormMsg").className = "msg";
+    $("recForm").reset();
+    $("rId").value = "";
+    $("rOrderId").value = String(order.id);
+    $("recModalTitle").textContent = `Gerar A Receber · Pedido #${order.id}`;
+
+    const itemsSummary = (order.items || [])
+      .map((it) => `${Number(it.qty)}x ${it.name}`)
+      .join(", ");
+
+    $("rName").value = order.customer_name || "";
+    $("rPhone").value = order.customer_phone || "";
+    $("rDesc").value = itemsSummary
+      ? `Pedido #${order.id}: ${itemsSummary}`
+      : `Pedido #${order.id}`;
+    $("rTotal").value = Number(order.total || 0).toFixed(2);
+    $("rEntry").value = "";
+    $("rEntryWrap").classList.remove("hidden");
+    $("rDue").value = "";
+    $("rNotes").value = order.notes || "";
+
+    $("recModal").classList.add("show");
+    if ($("rName").value) {
+      $("rEntry").focus();
+    } else {
+      $("rName").focus();
+    }
+  }
+
   function renderOrders() {
     const statusFilter = $("oFilter").value;
     const list = orders.filter((o) => statusFilter === "todos" || o.status === statusFilter);
@@ -307,56 +477,232 @@
         .map((it) => `<div>• ${Number(it.qty)}x <b>${esc(it.name)}</b> (${esc(it.brand || "")}) — ${formatMoney(it.subtotal)}</div>`)
         .join("");
 
+      const waDigits = normalizeWhatsAppPhone(o.customer_phone);
+      const phoneHtml = o.customer_phone
+        ? waDigits
+          ? ` · 📞 <a class="o-phone-link" href="https://wa.me/${esc(waDigits)}" target="_blank" rel="noopener">${esc(o.customer_phone)}</a>`
+          : ` · 📞 ${esc(o.customer_phone)}`
+        : "";
+
+      const deliveryFee = Number(o.delivery_fee || 0);
+      const deliveryZoneNote = o.delivery_neighborhood
+        ? ` · 🛵 Bairro: <b>${esc(o.delivery_neighborhood)}</b> (${deliveryFee > 0 ? "+" + formatMoney(deliveryFee) : "Grátis"})`
+        : deliveryFee > 0
+          ? ` · 🛵 Taxa: +${formatMoney(deliveryFee)}`
+          : "";
+
+      const couponDiscount = Number(o.coupon_discount || 0);
+      const comboDiscount = Math.max(0, Math.round((Number(o.discount || 0) - couponDiscount) * 100) / 100);
+
+      const discParts = [];
+      if (comboDiscount > 0) {
+        discParts.push(`<span class="o-disc">Combo: -${formatMoney(comboDiscount)}</span>`);
+      }
+      if (o.coupon_code && couponDiscount > 0) {
+        discParts.push(`<span class="o-disc">🏷️ Cupom ${esc(o.coupon_code)}: -${formatMoney(couponDiscount)}</span>`);
+      } else if (o.discount > 0 && discParts.length === 0) {
+        discParts.push(`<span class="o-disc">Desconto: -${formatMoney(o.discount)}</span>`);
+      }
+
+      const stockBadgeHtml = o.stock_deducted
+        ? '<span class="o-pill ok">📉 Estoque baixado</span>'
+        : "";
+
+      const linkedRec = receivables.find((r) => r.order_id != null && Number(r.order_id) === Number(o.id));
+      let recActionHtml = "";
+      if (linkedRec) {
+        const rem = getRemaining(linkedRec);
+        const recLabel = linkedRec.status === "quitado"
+          ? "💰 Quitado em A Receber"
+          : `💰 Ver em A Receber (${formatMoney(rem)})`;
+        recActionHtml = `<button type="button" class="btn sm" data-view-rec="${linkedRec.id}">${esc(recLabel)}</button>`;
+      } else if (o.status !== "cancelado") {
+        recActionHtml = `<button type="button" class="btn sm gold" data-gen-rec="${o.id}">💰 Gerar A Receber</button>`;
+      }
+
       const card = document.createElement("div");
       card.className = "o-card";
       card.innerHTML = `
         <div class="o-head">
           <div>
-            <b>Pedido #${o.id}</b> · ${esc(o.customer_name || "Cliente sem nome")}
+            <b>Pedido #${o.id}</b> · ${esc(o.customer_name || "Cliente sem nome")}${phoneHtml}
             <div class="o-date">${esc(dateStr)}</div>
           </div>
-          <select class="st-sel" data-oid="${o.id}">
-            <option value="novo" ${o.status === "novo" ? "selected" : ""}>🟡 Novo</option>
-            <option value="confirmado" ${o.status === "confirmado" ? "selected" : ""}>🔵 Confirmado</option>
-            <option value="entregue" ${o.status === "entregue" ? "selected" : ""}>🟢 Entregue</option>
-            <option value="cancelado" ${o.status === "cancelado" ? "selected" : ""}>🔴 Cancelado</option>
-          </select>
+          <div class="o-badges">
+            ${stockBadgeHtml}
+            <select class="st-sel" data-oid="${o.id}">
+              <option value="novo" ${o.status === "novo" ? "selected" : ""}>🟡 Novo</option>
+              <option value="confirmado" ${o.status === "confirmado" ? "selected" : ""}>🔵 Confirmado</option>
+              <option value="entregue" ${o.status === "entregue" ? "selected" : ""}>🟢 Entregue</option>
+              <option value="cancelado" ${o.status === "cancelado" ? "selected" : ""}>🔴 Cancelado</option>
+            </select>
+          </div>
         </div>
         <div class="o-items">${itemsHtml}</div>
         <div class="o-meta">
-          📦 ${esc(o.delivery_mode)}${o.address ? " (" + esc(o.address) + ")" : ""} · 💳 ${esc(o.payment_method)}
+          📦 ${esc(o.delivery_mode)}${o.address ? " (" + esc(o.address) + ")" : ""}${deliveryZoneNote} · 💳 ${esc(o.payment_method)}
           ${o.is_gift ? " · <b>🎁 Para presente</b>" : ""}
           ${o.notes ? "<br>📝 " + esc(o.notes) : ""}
         </div>
         <div class="o-foot">
-          <div>${o.discount > 0 ? `<span class="o-disc">Desconto combo: -${formatMoney(o.discount)}</span>` : ""}</div>
-          <b class="o-total">${formatMoney(o.total)}</b>
+          <div class="o-foot-left">${discParts.join(" · ")}</div>
+          <div class="o-foot-right">
+            ${recActionHtml}
+            <b class="o-total">${formatMoney(o.total)}</b>
+          </div>
         </div>
       `;
 
-      card.querySelector(".st-sel").onchange = async (e) => {
+      const statusSel = card.querySelector(".st-sel");
+      statusSel.onchange = async (e) => {
+        const prevStatus = o.status;
         const nextStatus = e.target.value;
+        statusSel.disabled = true;
+
         const { error } = await sb.from("orders").update({ status: nextStatus }).eq("id", o.id);
+        statusSel.disabled = false;
+
         if (error) {
-          alert("Erro ao mudar status: " + error.message);
+          e.target.value = prevStatus;
+          alert("Não foi possível alterar o status: " + error.message);
           return;
         }
-        o.status = nextStatus;
-        renderStats();
+
+        await Promise.all([loadOrders(), loadProducts(), loadCoupons()]);
       };
+
+      const genBtn = card.querySelector("[data-gen-rec]");
+      if (genBtn) {
+        genBtn.onclick = () => openRecFromOrder(o);
+      }
+
+      const viewBtn = card.querySelector("[data-view-rec]");
+      if (viewBtn && linkedRec) {
+        viewBtn.onclick = () => {
+          $("rFilter").value = "todos";
+          $("rSearch").value = linkedRec.customer_name || "";
+          switchTab("rec");
+          renderReceivables();
+        };
+      }
 
       wrap.appendChild(card);
     });
   }
 
   /* ------------------------------------------------------------------------
-     6. Modal de Criação / Edição & Upload de Foto no Supabase Storage
+     6. Modal de Produto & Compressão Automática WebP 600×600 no Upload
      ------------------------------------------------------------------------ */
+  function setImgInfo(text, tone) {
+    const el = $("fImgInfo");
+    if (!el) return;
+    el.textContent = text || "";
+    el.className = "img-info" + (tone ? " " + tone : "");
+  }
+
+  function compressImageToWebP(file) {
+    return new Promise((resolve, reject) => {
+      if (!file) {
+        reject(new Error("Nenhum arquivo selecionado."));
+        return;
+      }
+
+      const isHeic =
+        /\.(heic|heif)$/i.test(file.name || "") ||
+        /^image\/hei(c|f)/i.test(file.type || "");
+
+      const tempUrl = URL.createObjectURL(file);
+      const img = new Image();
+
+      img.onload = () => {
+        URL.revokeObjectURL(tempUrl);
+        try {
+          const TARGET = 600;
+          const canvas = document.createElement("canvas");
+          canvas.width = TARGET;
+          canvas.height = TARGET;
+
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, TARGET, TARGET);
+
+          const srcW = img.naturalWidth || img.width || TARGET;
+          const srcH = img.naturalHeight || img.height || TARGET;
+          const scale = Math.min(TARGET / srcW, TARGET / srcH);
+          const drawW = Math.round(srcW * scale);
+          const drawH = Math.round(srcH * scale);
+          const dx = Math.round((TARGET - drawW) / 2);
+          const dy = Math.round((TARGET - drawH) / 2);
+
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = "high";
+          ctx.drawImage(img, dx, dy, drawW, drawH);
+
+          canvas.toBlob(
+            (webpBlob) => {
+              if (webpBlob && webpBlob.type === "image/webp") {
+                resolve({
+                  blob: webpBlob,
+                  ext: "webp",
+                  contentType: "image/webp",
+                  width: TARGET,
+                  height: TARGET
+                });
+                return;
+              }
+
+              canvas.toBlob(
+                (jpgBlob) => {
+                  if (!jpgBlob) {
+                    reject(new Error("Falha ao comprimir imagem no navegador."));
+                    return;
+                  }
+                  resolve({
+                    blob: jpgBlob,
+                    ext: "jpg",
+                    contentType: "image/jpeg",
+                    width: TARGET,
+                    height: TARGET
+                  });
+                },
+                "image/jpeg",
+                0.86
+              );
+            },
+            "image/webp",
+            0.85
+          );
+        } catch (err) {
+          reject(err);
+        }
+      };
+
+      img.onerror = () => {
+        URL.revokeObjectURL(tempUrl);
+        if (isHeic) {
+          reject(
+            new Error(
+              "Formato HEIC não suportado neste navegador. Exporte como JPG/PNG ou envie pelo Safari."
+            )
+          );
+        } else {
+          reject(new Error("Não foi possível decodificar o arquivo de imagem selecionado."));
+        }
+      };
+
+      img.src = tempUrl;
+    });
+  }
+
   function openProdModal(product) {
     $("formMsg").className = "msg";
     $("fFile").value = "";
+    pendingOptimizedImage = null;
+    revokePreviewUrl();
+    setImgInfo("", "");
 
     if (product) {
+      const qty = getProductStockQty(product);
       $("modalTitle").textContent = "Editar Produto";
       $("fId").value = product.id;
       $("fName").value = product.name;
@@ -368,39 +714,72 @@
       $("fVol").value = product.volume || "";
       $("fFam").value = product.family || "";
       $("fNotes").value = product.notes || "";
+      $("fStockQty").value = qty;
       $("fOrder").value = product.sort_order ?? 100;
       $("fImgUrl").value = product.image_url || "";
       $("fImgPrev").src = product.image_url || "";
-      $("fStock").checked = Boolean(product.in_stock);
+      $("fStock").checked = qty > 0 && Boolean(product.in_stock);
       $("fPromo").checked = Boolean(product.is_promo);
       $("fActive").checked = Boolean(product.is_active);
     } else {
       $("modalTitle").textContent = "Novo Produto";
       $("prodForm").reset();
       $("fId").value = "";
+      $("fStockQty").value = 1;
       $("fOrder").value = 100;
       $("fStock").checked = true;
       $("fActive").checked = true;
-      $("fImgPrev").src = "";
+      $("fImgPrev").removeAttribute("src");
     }
 
     $("prodModal").classList.add("show");
   }
 
-  async function uploadImageIfNeeded(file, productName) {
-    if (!file) return $("fImgUrl").value.trim();
+  async function handleFileInputChange() {
+    const file = $("fFile").files[0];
+    pendingOptimizedImage = null;
+    revokePreviewUrl();
 
-    const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
-    const slug = productName
+    if (!file) {
+      setImgInfo("", "");
+      return;
+    }
+
+    setImgInfo("Otimizando imagem p/ 600×600…", "");
+    try {
+      const optimized = await compressImageToWebP(file);
+      pendingOptimizedImage = optimized;
+      previewObjectUrl = URL.createObjectURL(optimized.blob);
+      $("fImgPrev").src = previewObjectUrl;
+
+      const kb = Math.max(1, Math.round(optimized.blob.size / 1024));
+      const fmtLabel = optimized.ext.toUpperCase();
+      setImgInfo(`✓ Otimizada p/ ${fmtLabel} 600×600 (${kb} KB)`, "ok");
+    } catch (err) {
+      $("fFile").value = "";
+      setImgInfo(err.message || "Erro ao otimizar imagem.", "err");
+    }
+  }
+
+  async function uploadImageIfNeeded(file, productName) {
+    if (!file && !pendingOptimizedImage) return $("fImgUrl").value.trim();
+
+    const optimized = pendingOptimizedImage || (await compressImageToWebP(file));
+    const slug = (productName || "produto")
       .toLowerCase()
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
-      .replace(/[^a-z0-9]+/g, "-");
-    const path = `${slug}-${Date.now()}.${ext}`;
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "produto";
+
+    const path = `${slug}-${Date.now()}.${optimized.ext}`;
 
     const { error: uploadError } = await sb.storage
       .from("product-images")
-      .upload(path, file, { upsert: true, contentType: file.type });
+      .upload(path, optimized.blob, {
+        upsert: true,
+        contentType: optimized.contentType
+      });
 
     if (uploadError) throw uploadError;
 
@@ -418,6 +797,8 @@
     try {
       const name = $("fName").value.trim();
       const imageUrl = await uploadImageIfNeeded($("fFile").files[0], name);
+      const rawQty = Math.max(0, Math.trunc(Number($("fStockQty").value || 0)));
+      const stockQty = $("fStock").checked ? Math.max(1, rawQty) : 0;
 
       const payload = {
         name,
@@ -429,9 +810,10 @@
         volume: $("fVol").value.trim(),
         family: $("fFam").value.trim(),
         notes: $("fNotes").value.trim(),
+        stock_qty: stockQty,
         sort_order: Number($("fOrder").value || 100),
         image_url: imageUrl,
-        in_stock: $("fStock").checked,
+        in_stock: stockQty > 0,
         is_promo: $("fPromo").checked,
         is_active: $("fActive").checked
       };
@@ -443,6 +825,8 @@
 
       if (error) throw error;
 
+      pendingOptimizedImage = null;
+      revokePreviewUrl();
       $("prodModal").classList.remove("show");
       await loadProducts();
     } catch (err) {
@@ -454,7 +838,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     7. Gestão de Contas a Receber & Abatimentos
+     7. Gestão de Contas a Receber, Abatimentos & Cobrança 1-Clique WhatsApp
      ------------------------------------------------------------------------ */
   function getRecSortRank(rec) {
     if (isOverdue(rec)) return 0;
@@ -488,6 +872,40 @@
       return { cls: "scheduled", label: `🗓️ Combinado p/ ${formatIsoDateBR(rec.due_date)}` };
     }
     return { cls: "open", label: "🟡 Em aberto" };
+  }
+
+  function openReceivableWhatsApp(rec) {
+    const total = Number(rec.total_amount || 0);
+    const paid = Number(rec.paid_amount || 0);
+    const rem = getRemaining(rec);
+    const firstName = String(rec.customer_name || "Cliente").trim().split(/\s+/)[0];
+
+    const lines = [
+      `Olá, *${firstName}*! Tudo bem?`,
+      "Passando com o resumo atualizado da sua compra na *SZ Perfumes & Presentes*:\n",
+      `🧴 *Itens:* ${rec.description}`,
+      `💰 *Valor total:* ${formatMoney(total)} · *Já pago:* ${formatMoney(paid)}`,
+      `📌 *Saldo restante:* *${formatMoney(rem)}*`
+    ];
+
+    if (rec.due_date) {
+      lines.push(`🗓️ *Data combinada:* ${formatIsoDateBR(rec.due_date)}`);
+    }
+
+    const pixKey = String(storeSettings.pix_key || "").trim();
+    const pixName = String(storeSettings.pix_beneficiary || "").trim();
+    if (pixKey) {
+      lines.push(
+        `\n💳 *Chave Pix:* ${pixKey}` + (pixName ? ` (${pixName})` : "")
+      );
+    }
+
+    lines.push("\nQualquer dúvida ou para enviar o comprovante, é só me responder por aqui. Muito obrigado!");
+
+    const digits = normalizeWhatsAppPhone(rec.customer_phone);
+    const base = digits.length >= 10 ? `https://wa.me/${digits}` : "https://wa.me/";
+    const url = `${base}?text=${encodeURIComponent(lines.join("\n"))}`;
+    window.open(url, "_blank");
   }
 
   function renderReceivables() {
@@ -579,6 +997,7 @@
         ${paymentsHtml}
 
         <div class="r-actions">
+          ${rem > 0 ? `<button type="button" class="btn sm wa" data-wa-rec="${r.id}">📲 Cobrar no WhatsApp</button>` : ""}
           ${rem > 0 ? '<button type="button" class="btn sm gold" data-pay="1">+ Abater valor</button>' : ""}
           <button type="button" class="btn sm" data-edit-rec="1">Editar</button>
           <button type="button" class="btn sm danger" data-del-rec="1">Excluir</button>
@@ -586,8 +1005,13 @@
       `;
 
       card.onclick = async (e) => {
-        const btn = e.target.closest("[data-del-pay], [data-pay], [data-edit-rec], [data-del-rec]");
+        const btn = e.target.closest("[data-wa-rec], [data-del-pay], [data-pay], [data-edit-rec], [data-del-rec]");
         if (!btn) return;
+
+        if (btn.hasAttribute("data-wa-rec")) {
+          openReceivableWhatsApp(r);
+          return;
+        }
 
         const payId = btn.getAttribute("data-del-pay");
         if (payId) {
@@ -626,6 +1050,7 @@
     if (rec) {
       $("recModalTitle").textContent = "Editar Cobrança";
       $("rId").value = rec.id;
+      $("rOrderId").value = rec.order_id || "";
       $("rName").value = rec.customer_name || "";
       $("rPhone").value = rec.customer_phone || "";
       $("rDesc").value = rec.description || "";
@@ -638,6 +1063,7 @@
       $("recModalTitle").textContent = "Nova Cobrança";
       $("recForm").reset();
       $("rId").value = "";
+      $("rOrderId").value = "";
       $("rEntryWrap").classList.remove("hidden");
     }
 
@@ -653,6 +1079,7 @@
 
     try {
       const id = $("rId").value;
+      const orderIdRaw = $("rOrderId").value;
       const total = Math.round(Number($("rTotal").value || 0) * 100) / 100;
       const entry = Math.round(Number($("rEntry").value || 0) * 100) / 100;
 
@@ -666,11 +1093,11 @@
 
       const payload = {
         customer_name: $("rName").value.trim(),
-        customer_phone: $("rPhone").value.trim() || null,
+        customer_phone: $("rPhone").value.trim() || "",
         description: $("rDesc").value.trim(),
         total_amount: total,
         due_date: $("rDue").value || null,
-        notes: $("rNotes").value.trim() || null
+        notes: $("rNotes").value.trim() || ""
       };
 
       if (id) {
@@ -685,6 +1112,10 @@
         const { error } = await sb.from("receivables").update(updatePayload).eq("id", Number(id));
         if (error) throw error;
       } else {
+        if (orderIdRaw) {
+          payload.order_id = Number(orderIdRaw);
+        }
+
         const { data: created, error: createError } = await sb
           .from("receivables")
           .insert(payload)
@@ -758,7 +1189,7 @@
       const { error: payError } = await sb.from("receivable_payments").insert({
         receivable_id: rec.id,
         amount,
-        note: $("pNote").value.trim() || null
+        note: $("pNote").value.trim() || ""
       });
       if (payError) throw payError;
 
@@ -785,22 +1216,273 @@
   }
 
   /* ------------------------------------------------------------------------
-     8. Eventos & Inicialização
+     8. Aba Operação & Regras (Chave Pix, Cupons de Desconto & Bairros/Taxas)
+     ------------------------------------------------------------------------ */
+  async function handleSavePix(e) {
+    e.preventDefault();
+    const btn = $("savePixBtn");
+    btn.disabled = true;
+    btn.textContent = "Salvando…";
+    showMsg($("pixMsg"), "", "");
+
+    try {
+      const pixKey = $("sPixKey").value.trim();
+      const pixBeneficiary = $("sPixBeneficiary").value.trim() || "SZ Perfumes e Presentes";
+
+      const { error } = await sb
+        .from("store_settings")
+        .upsert({ id: 1, pix_key: pixKey, pix_beneficiary: pixBeneficiary });
+
+      if (error) throw error;
+
+      storeSettings = { pix_key: pixKey, pix_beneficiary: pixBeneficiary };
+      showMsg($("pixMsg"), "✓ Chave Pix salva com sucesso para as cobranças no WhatsApp!", "ok");
+    } catch (err) {
+      showMsg($("pixMsg"), "Erro ao salvar Chave Pix: " + (err.message || err), "err");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Salvar Chave Pix";
+    }
+  }
+
+  function renderCoupons() {
+    const wrap = $("couponList");
+    if (!wrap) return;
+
+    if (!coupons.length) {
+      wrap.innerHTML = '<div class="empty-msg">Nenhum cupom cadastrado ainda.</div>';
+      return;
+    }
+
+    wrap.innerHTML = "";
+    coupons.forEach((c) => {
+      const ruleText = c.discount_type === "percent"
+        ? `${Number(c.discount_value)}% OFF`
+        : `${formatMoney(c.discount_value)} OFF`;
+      const minText = Number(c.min_order_total || 0) > 0
+        ? `Mínimo: ${formatMoney(c.min_order_total)}`
+        : "Sem pedido mínimo";
+      const usesText = c.max_uses
+        ? `Usos: ${c.uses_count || 0}/${c.max_uses}`
+        : `Usos: ${c.uses_count || 0} (ilimitado)`;
+      const expText = c.expires_at
+        ? ` · Validade: ${formatIsoDateBR(c.expires_at)}`
+        : "";
+
+      const item = document.createElement("div");
+      item.className = "ops-item" + (!c.is_active ? " off" : "");
+      item.innerHTML = `
+        <div class="ops-item-main">
+          <div class="ops-item-title">
+            <span class="ops-code">${esc(c.code)}</span>
+            <span>${esc(ruleText)}</span>
+          </div>
+          <div class="ops-item-sub">${esc(minText)} · ${esc(usesText)}${esc(expText)}</div>
+        </div>
+        <div class="ops-item-ctrl">
+          <button type="button" class="pill-tog ${c.is_active ? "ok" : ""}" data-tog-coupon="${c.id}">
+            ${c.is_active ? "● Ativo" : "Pausado"}
+          </button>
+          <button type="button" class="btn sm danger" data-del-coupon="${c.id}">Excluir</button>
+        </div>
+      `;
+
+      item.onclick = async (e) => {
+        const tog = e.target.closest("[data-tog-coupon]");
+        if (tog) {
+          const { error } = await sb
+            .from("coupons")
+            .update({ is_active: !c.is_active })
+            .eq("id", c.id);
+          if (error) {
+            alert("Erro ao atualizar cupom: " + error.message);
+            return;
+          }
+          await loadCoupons();
+          return;
+        }
+
+        const del = e.target.closest("[data-del-coupon]");
+        if (del) {
+          if (!confirm(`Excluir o cupom "${c.code}"?`)) return;
+          const { error } = await sb.from("coupons").delete().eq("id", c.id);
+          if (error) {
+            alert("Erro ao excluir cupom: " + error.message);
+            return;
+          }
+          await loadCoupons();
+        }
+      };
+
+      wrap.appendChild(item);
+    });
+  }
+
+  async function handleSaveCoupon(e) {
+    e.preventDefault();
+    const btn = $("saveCouponBtn");
+    btn.disabled = true;
+    showMsg($("couponMsg"), "", "");
+
+    try {
+      const code = $("cCode").value.trim().toUpperCase();
+      const discountType = $("cType").value;
+      const discountValue = Number($("cValue").value || 0);
+      const minOrderTotal = Math.max(0, Number($("cMinTotal").value || 0));
+      const maxUses = $("cMaxUses").value ? Number($("cMaxUses").value) : null;
+      const expiresAt = $("cExpires").value || null;
+
+      if (code.length < 2 || code.length > 32) {
+        throw new Error("O código do cupom deve ter entre 2 e 32 caracteres.");
+      }
+      if (discountValue <= 0 || (discountType === "percent" && discountValue > 100)) {
+        throw new Error("Informe um valor de desconto válido.");
+      }
+
+      const { error } = await sb.from("coupons").insert({
+        code,
+        discount_type: discountType,
+        discount_value: discountValue,
+        min_order_total: minOrderTotal,
+        max_uses: maxUses,
+        expires_at: expiresAt,
+        is_active: true
+      });
+
+      if (error) throw error;
+
+      $("couponForm").reset();
+      showMsg($("couponMsg"), `✓ Cupom ${code} criado com sucesso!`, "ok");
+      await loadCoupons();
+    } catch (err) {
+      showMsg($("couponMsg"), "Erro ao criar cupom: " + (err.message || err), "err");
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function renderDeliveryZones() {
+    const wrap = $("zoneList");
+    if (!wrap) return;
+
+    if (!deliveryZones.length) {
+      wrap.innerHTML = '<div class="empty-msg">Nenhum bairro cadastrado (entrega combinada manualmente no WhatsApp).</div>';
+      return;
+    }
+
+    wrap.innerHTML = "";
+    deliveryZones.forEach((z) => {
+      const feeNum = Number(z.fee || 0);
+      const feeText = feeNum > 0 ? formatMoney(feeNum) : "Entrega Grátis";
+      const timeText = z.estimated_time ? ` · Prazo: ${z.estimated_time}` : "";
+
+      const item = document.createElement("div");
+      item.className = "ops-item" + (!z.is_active ? " off" : "");
+      item.innerHTML = `
+        <div class="ops-item-main">
+          <div class="ops-item-title">
+            <span>🛵 ${esc(z.neighborhood)}</span>
+            <span class="o-pill gold">${esc(feeText)}</span>
+          </div>
+          <div class="ops-item-sub">${esc(z.city || "Parnaíba - PI")}${esc(timeText)}</div>
+        </div>
+        <div class="ops-item-ctrl">
+          <button type="button" class="pill-tog ${z.is_active ? "ok" : ""}" data-tog-zone="${z.id}">
+            ${z.is_active ? "● Ativo" : "Pausado"}
+          </button>
+          <button type="button" class="btn sm danger" data-del-zone="${z.id}">Excluir</button>
+        </div>
+      `;
+
+      item.onclick = async (e) => {
+        const tog = e.target.closest("[data-tog-zone]");
+        if (tog) {
+          const { error } = await sb
+            .from("delivery_zones")
+            .update({ is_active: !z.is_active })
+            .eq("id", z.id);
+          if (error) {
+            alert("Erro ao atualizar bairro: " + error.message);
+            return;
+          }
+          await loadDeliveryZones();
+          return;
+        }
+
+        const del = e.target.closest("[data-del-zone]");
+        if (del) {
+          if (!confirm(`Remover o bairro "${z.neighborhood}"?`)) return;
+          const { error } = await sb.from("delivery_zones").delete().eq("id", z.id);
+          if (error) {
+            alert("Erro ao remover bairro: " + error.message);
+            return;
+          }
+          await loadDeliveryZones();
+        }
+      };
+
+      wrap.appendChild(item);
+    });
+  }
+
+  async function handleSaveZone(e) {
+    e.preventDefault();
+    const btn = $("saveZoneBtn");
+    btn.disabled = true;
+    showMsg($("zoneMsg"), "", "");
+
+    try {
+      const neighborhood = $("zNeighborhood").value.trim();
+      const city = $("zCity").value.trim() || "Parnaíba - PI";
+      const fee = Math.max(0, Number($("zFee").value || 0));
+      const estimatedTime = $("zTime").value.trim();
+
+      if (neighborhood.length < 2) {
+        throw new Error("Informe o nome do bairro.");
+      }
+
+      const { error } = await sb.from("delivery_zones").insert({
+        neighborhood,
+        city,
+        fee,
+        estimated_time: estimatedTime,
+        is_active: true
+      });
+
+      if (error) throw error;
+
+      $("zNeighborhood").value = "";
+      $("zFee").value = "";
+      $("zTime").value = "";
+      showMsg($("zoneMsg"), `✓ Bairro "${neighborhood}" adicionado com sucesso!`, "ok");
+      await loadDeliveryZones();
+    } catch (err) {
+      showMsg($("zoneMsg"), "Erro ao adicionar bairro: " + (err.message || err), "err");
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     9. Eventos & Inicialização
      ------------------------------------------------------------------------ */
   function switchTab(tab) {
     $("tabProd").classList.toggle("on", tab === "prod");
     $("tabOrders").classList.toggle("on", tab === "orders");
     $("tabRec").classList.toggle("on", tab === "rec");
+    $("tabOps").classList.toggle("on", tab === "ops");
 
     $("secProd").classList.toggle("hidden", tab !== "prod");
     $("secOrders").classList.toggle("hidden", tab !== "orders");
     $("secRec").classList.toggle("hidden", tab !== "rec");
+    $("secOps").classList.toggle("hidden", tab !== "ops");
 
     $("newProdBtn").classList.toggle("hidden", tab !== "prod");
     $("newRecBtn").classList.toggle("hidden", tab !== "rec");
 
     if (tab === "orders") loadOrders();
     if (tab === "rec") loadReceivables();
+    if (tab === "ops" && !opsLoaded) loadOpsData();
   }
 
   function bindEvents() {
@@ -808,8 +1490,25 @@
     $("logoutBtn").onclick = handleLogout;
 
     $("newProdBtn").onclick = () => openProdModal(null);
-    $("cancelModal").onclick = () => $("prodModal").classList.remove("show");
+    $("cancelModal").onclick = () => {
+      pendingOptimizedImage = null;
+      revokePreviewUrl();
+      $("prodModal").classList.remove("show");
+    };
     $("prodForm").onsubmit = handleSaveProduct;
+
+    $("fStockQty").oninput = () => {
+      const q = Math.max(0, Math.trunc(Number($("fStockQty").value || 0)));
+      $("fStock").checked = q > 0;
+    };
+    $("fStock").onchange = () => {
+      const q = Math.max(0, Math.trunc(Number($("fStockQty").value || 0)));
+      if (!$("fStock").checked) {
+        $("fStockQty").value = 0;
+      } else if (q === 0) {
+        $("fStockQty").value = 1;
+      }
+    };
 
     $("newRecBtn").onclick = () => openRecModal(null);
     $("cancelRecModal").onclick = () => $("recModal").classList.remove("show");
@@ -818,17 +1517,24 @@
     $("cancelPayModal").onclick = () => $("payModal").classList.remove("show");
     $("payForm").onsubmit = handleSavePayment;
 
-    $("fFile").onchange = () => {
-      const file = $("fFile").files[0];
-      if (file) $("fImgPrev").src = URL.createObjectURL(file);
-    };
+    $("fFile").onchange = handleFileInputChange;
     $("fImgUrl").oninput = () => {
-      $("fImgPrev").src = $("fImgUrl").value.trim();
+      if (!pendingOptimizedImage) {
+        $("fImgPrev").src = $("fImgUrl").value.trim();
+      }
     };
+
+    $("cCode").oninput = () => {
+      $("cCode").value = $("cCode").value.toUpperCase();
+    };
+    $("pixForm").onsubmit = handleSavePix;
+    $("couponForm").onsubmit = handleSaveCoupon;
+    $("zoneForm").onsubmit = handleSaveZone;
 
     $("tabProd").onclick = () => switchTab("prod");
     $("tabOrders").onclick = () => switchTab("orders");
     $("tabRec").onclick = () => switchTab("rec");
+    $("tabOps").onclick = () => switchTab("ops");
 
     $("aSearch").oninput = renderProducts;
     $("aCat").onchange = renderProducts;

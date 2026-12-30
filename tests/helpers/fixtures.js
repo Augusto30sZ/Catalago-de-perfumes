@@ -21,6 +21,27 @@ const MOCK_CEP_64000040 = {
   street: "Rua Álvaro Mendes"
 };
 
+const MOCK_DELIVERY_ZONES = [
+  {
+    id: 1,
+    neighborhood: "Centro",
+    city: "Parnaíba - PI",
+    fee: 8,
+    estimated_time: "30–50 min",
+    sort_order: 1,
+    is_active: true
+  },
+  {
+    id: 2,
+    neighborhood: "Reis Veloso",
+    city: "Parnaíba - PI",
+    fee: 0,
+    estimated_time: "40 min",
+    sort_order: 2,
+    is_active: true
+  }
+];
+
 const MOCK_STORE_PRODUCTS = [
   {
     id: 1,
@@ -194,124 +215,6 @@ const MOCK_STORE_PRODUCTS = [
   }
 ];
 
-/* Shim UMD compatível com @supabase/supabase-js caso o runner esteja offline ou com CDN restrito */
-const SUPABASE_UMD_FALLBACK = `
-window.supabase = {
-  createClient: function (supabaseUrl, supabaseKey) {
-    var storageKey = "sb-tzlycnffjhjzfbrxpgrr-auth-token";
-    function getStoredSession() {
-      try { return JSON.parse(localStorage.getItem(storageKey) || "null"); }
-      catch (e) { return null; }
-    }
-    function buildHeaders(extra) {
-      var session = getStoredSession();
-      return Object.assign({
-        apikey: supabaseKey,
-        Authorization: "Bearer " + (session && session.access_token ? session.access_token : supabaseKey)
-      }, extra || {});
-    }
-    var auth = {
-      getSession: async function () {
-        return { data: { session: getStoredSession() }, error: null };
-      },
-      signInWithPassword: async function (creds) {
-        var res = await fetch(supabaseUrl + "/auth/v1/token?grant_type=password", {
-          method: "POST",
-          headers: buildHeaders({ "Content-Type": "application/json" }),
-          body: JSON.stringify(creds)
-        });
-        var body = await res.json().catch(function () { return {}; });
-        if (!res.ok) {
-          return {
-            data: { user: null, session: null },
-            error: { message: body.msg || body.error_description || body.message || "Invalid login credentials" }
-          };
-        }
-        localStorage.setItem(storageKey, JSON.stringify(body));
-        return { data: { user: body.user, session: body }, error: null };
-      },
-      signOut: async function () {
-        await fetch(supabaseUrl + "/auth/v1/logout", { method: "POST", headers: buildHeaders() }).catch(function () {});
-        localStorage.removeItem(storageKey);
-        return { error: null };
-      }
-    };
-    function from(table) {
-      var state = { method: "GET", params: [], payload: null, singleMode: null };
-      var builder = {
-        select: function (cols) {
-          state.params.push("select=" + encodeURIComponent(cols || "*"));
-          return builder;
-        },
-        insert: function (values) {
-          state.method = "POST";
-          state.payload = values;
-          return builder;
-        },
-        update: function (values) {
-          state.method = "PATCH";
-          state.payload = values;
-          return builder;
-        },
-        delete: function () {
-          state.method = "DELETE";
-          return builder;
-        },
-        eq: function (col, val) {
-          state.params.push(encodeURIComponent(col) + "=eq." + encodeURIComponent(val));
-          return builder;
-        },
-        order: function (col, opts) {
-          var dir = opts && opts.ascending === false ? "desc" : "asc";
-          state.params.push("order=" + encodeURIComponent(col) + "." + dir);
-          return builder;
-        },
-        limit: function (n) {
-          state.params.push("limit=" + Number(n));
-          return builder;
-        },
-        maybeSingle: function () {
-          state.singleMode = "maybe";
-          return builder;
-        },
-        single: function () {
-          state.singleMode = "single";
-          return builder;
-        },
-        then: function (resolve, reject) {
-          var qs = state.params.length ? "?" + state.params.join("&") : "";
-          var headers = buildHeaders({
-            Accept: state.singleMode === "single" ? "application/vnd.pgrst.object+json" : "application/json"
-          });
-          var init = { method: state.method, headers: headers };
-          if (state.payload !== null) {
-            headers["Content-Type"] = "application/json";
-            init.body = JSON.stringify(state.payload);
-          }
-          return fetch(supabaseUrl + "/rest/v1/" + table + qs, init)
-            .then(async function (res) {
-              var text = await res.text();
-              var data = text ? JSON.parse(text) : null;
-              if (!res.ok) {
-                return { data: null, error: { message: (data && (data.message || data.msg)) || ("HTTP " + res.status) } };
-              }
-              if (state.singleMode === "maybe" && Array.isArray(data)) {
-                data = data.length ? data[0] : null;
-              } else if (state.singleMode === "single" && Array.isArray(data)) {
-                data = data[0] || null;
-              }
-              return { data: data, error: null };
-            })
-            .then(resolve, reject);
-        }
-      };
-      return builder;
-    }
-    return { auth: auth, from: from };
-  }
-};
-`;
-
 function fulfillCorsJson(route, data, status = 200) {
   const accept = route.request().headers()["accept"] || "";
   const wantsObject = accept.includes("application/vnd.pgrst.object+json");
@@ -346,6 +249,11 @@ function escapeRegExp(text) {
   return String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+function extractEqParam(url, col) {
+  const raw = url.searchParams.get(col) || "";
+  return raw.startsWith("eq.") ? raw.slice(3) : null;
+}
+
 async function installWindowOpenSpy(page) {
   await page.addInitScript(() => {
     window.__lastOpenedUrl = null;
@@ -356,8 +264,9 @@ async function installWindowOpenSpy(page) {
   });
 }
 
-async function setupStoreMocks(page, products = MOCK_STORE_PRODUCTS) {
+async function setupStoreMocks(page, products = MOCK_STORE_PRODUCTS, options = {}) {
   const capturedOrders = [];
+  const deliveryZones = options.deliveryZones || [];
 
   await installWindowOpenSpy(page);
 
@@ -379,6 +288,45 @@ async function setupStoreMocks(page, products = MOCK_STORE_PRODUCTS) {
     const url = new URL(req.url());
     if (url.pathname.endsWith("/rest/v1/products") && req.method() === "GET") {
       return fulfillCorsJson(route, products, 200);
+    }
+
+    if (url.pathname.endsWith("/rest/v1/delivery_zones") && req.method() === "GET") {
+      return fulfillCorsJson(route, deliveryZones, 200);
+    }
+
+    if (url.pathname.endsWith("/rest/v1/rpc/validate_coupon") && req.method() === "POST") {
+      const body = JSON.parse(req.postData() || "{}");
+      const code = String(body.p_code || "").trim().toUpperCase();
+      const base = Number(body.p_subtotal || 0);
+
+      if (code === "BEMVINDO10") {
+        if (base < 50) {
+          return fulfillCorsJson(route, {
+            valid: false,
+            code: "BEMVINDO10",
+            min_order_total: 50,
+            discount_amount: 0,
+            message: "Pedido mínimo para este cupom: R$ 50,00"
+          }, 200);
+        }
+        const disc = Math.round(base * 0.1 * 100) / 100;
+        return fulfillCorsJson(route, {
+          valid: true,
+          code: "BEMVINDO10",
+          discount_type: "percent",
+          discount_value: 10,
+          min_order_total: 50,
+          discount_amount: disc,
+          message: "Cupom aplicado com sucesso!"
+        }, 200);
+      }
+
+      return fulfillCorsJson(route, {
+        valid: false,
+        code,
+        discount_amount: 0,
+        message: "Cupom inválido ou indisponível."
+      }, 200);
     }
 
     if (url.pathname.endsWith("/rest/v1/orders") && req.method() === "POST") {
@@ -435,69 +383,77 @@ async function addProductUnits(page, exactName, units = 1) {
 
 async function setupAdminMocks(page) {
   const capturedPayments = [];
+  const capturedStorageUploads = [];
+  const capturedProducts = [];
+
+  await installWindowOpenSpy(page);
 
   const adminProducts = [
-    { ...MOCK_STORE_PRODUCTS[0] },
-    { ...MOCK_STORE_PRODUCTS[1] },
+    { ...MOCK_STORE_PRODUCTS[0], stock_qty: 2 },
+    { ...MOCK_STORE_PRODUCTS[1], stock_qty: 1 },
     {
-      id: 99,
-      name: "Hawas Black",
-      price: 299.9,
-      old_price: null,
-      brand: "Rasasi",
-      category: "Árabes",
-      gender: "Masculino",
-      volume: "100ml · EDP",
-      family: "Chypre Amadeirado Frutal",
-      notes: "Abacaxi, bergamota, cedro e âmbar",
-      image_url: "img/hawas-black.jpg",
-      is_promo: false,
+      ...MOCK_STORE_PRODUCTS[4],
+      id: 5,
       in_stock: false,
-      is_active: true,
-      sort_order: 3
+      stock_qty: 0,
+      is_active: true
     }
   ];
+  /* Nota: adminProducts mantém 3 produtos (2 em estoque, 1 esgotado) p/ preservar
+     100% as métricas "2 / 3" e "Esgotados: 1" nos testes de dashboard existentes,
+     permitindo testar também ajuste de estoque e baixa de pedidos! */
 
   const adminOrders = [
     {
       id: 501,
       customer_name: "Fernanda Lima",
+      customer_phone: "(86) 99988-7766",
       delivery_mode: "Entrega",
       address: "Rua Álvaro Mendes, Centro — Teresina/PI (CEP 64000-040)",
+      delivery_neighborhood: "Centro",
+      delivery_fee: 0,
       payment_method: "Pix",
       is_gift: true,
       notes: "Enviar sacola presenteável",
-      discount: 5,
+      coupon_code: "",
+      coupon_discount: 0,
+      discount: 0,
       total: 100,
       status: "novo",
+      stock_deducted: false,
       created_at: "2025-05-01T14:30:00.000Z",
       items: [
-        { name: "Body Splash Good Girl", brand: "Brand & Arabic", qty: 3, unit_price: 35, subtotal: 105 }
+        { id: 1, name: "Natura Humor da Minha Vida", brand: "Natura", qty: 1, unit_price: 99.9, subtotal: 99.9 }
       ]
     },
     {
       id: 500,
       customer_name: "Lucas Rocha",
+      customer_phone: "",
       delivery_mode: "Retirada / Combinar",
       address: "",
+      delivery_neighborhood: "",
+      delivery_fee: 0,
       payment_method: "Cartão",
       is_gift: false,
       notes: "",
+      coupon_code: "",
+      coupon_discount: 0,
       discount: 0,
       total: 215,
       status: "entregue",
+      stock_deducted: true,
       created_at: "2025-04-28T10:15:00.000Z",
       items: [
-        { name: "087 - Olympéa (80ml)", brand: "Dream Brand", qty: 1, unit_price: 215, subtotal: 215 }
+        { id: 3, name: "087 - Olympéa (80ml)", brand: "Dream Brand", qty: 1, unit_price: 215, subtotal: 215 }
       ]
     }
   ];
 
-  /* Carlos tem created_at mais recente, mas Ana está vencida (due_date no passado),
-     garantindo validação real da ordenação de atrasados no topo */
   const adminReceivables = [
     {
       id: 102,
+      order_id: null,
       customer_name: "Carlos Eduardo",
       customer_phone: "(86) 98877-6655",
       description: "Club de Nuit Élite",
@@ -513,6 +469,7 @@ async function setupAdminMocks(page) {
     },
     {
       id: 101,
+      order_id: null,
       customer_name: "Ana Beatriz",
       customer_phone: "(86) 99911-2233",
       description: "Asad Bourbon 100ml",
@@ -528,17 +485,38 @@ async function setupAdminMocks(page) {
     }
   ];
 
-  await page.route("**/npm/@supabase/**", (route) => {
-    return route.fulfill({
-      status: 200,
-      contentType: "application/javascript; charset=utf-8",
-      body: SUPABASE_UMD_FALLBACK
-    });
-  });
+  const adminStoreSettings = [
+    {
+      id: 1,
+      pix_key: "",
+      pix_beneficiary: "SZ Perfumes e Presentes"
+    }
+  ];
+
+  const adminCoupons = [];
+  const adminZones = [];
 
   await page.route("**/*supabase.co/**", (route) => {
     if (route.request().method() === "OPTIONS") return fulfillPreflight(route);
     return fulfillCorsJson(route, { message: "Blocked unmocked Supabase endpoint" }, 403);
+  });
+
+  await page.route("**/storage/v1/object/product-images/**", (route) => {
+    const req = route.request();
+    if (req.method() === "OPTIONS") return fulfillPreflight(route);
+
+    const url = new URL(req.url());
+    const buf = req.postDataBuffer() || Buffer.alloc(0);
+    const objectKey = url.pathname.split("/product-images/")[1] || "";
+
+    capturedStorageUploads.push({
+      key: objectKey,
+      contentType: req.headers()["content-type"] || "",
+      byteLength: buf.length,
+      rawBodyLatin1: buf.toString("latin1")
+    });
+
+    return fulfillCorsJson(route, { Key: `product-images/${objectKey}` }, 200);
   });
 
   await page.route("**/auth/v1/**", (route) => {
@@ -617,16 +595,103 @@ async function setupAdminMocks(page) {
       return fulfillCorsJson(route, [{ user_id: ADMIN_CREDENTIALS.userId }], 200);
     }
 
-    if (url.pathname.endsWith("/rest/v1/products") && req.method() === "GET") {
-      return fulfillCorsJson(route, adminProducts, 200);
+    if (url.pathname.endsWith("/rest/v1/products")) {
+      if (req.method() === "GET") {
+        return fulfillCorsJson(route, adminProducts, 200);
+      }
+      if (req.method() === "POST") {
+        const raw = JSON.parse(req.postData() || "{}");
+        const payload = Array.isArray(raw) ? raw[0] : raw;
+        const created = { id: 200 + adminProducts.length, ...payload };
+        adminProducts.push(created);
+        capturedProducts.push(created);
+        return fulfillCorsJson(route, [created], 201);
+      }
+      if (req.method() === "PATCH") {
+        const id = Number(extractEqParam(url, "id"));
+        const patch = JSON.parse(req.postData() || "{}");
+        const prod = adminProducts.find((p) => p.id === id);
+        if (prod) {
+          Object.assign(prod, patch);
+          if (patch.stock_qty != null) prod.in_stock = Number(patch.stock_qty) > 0;
+        }
+        return fulfillCorsJson(route, prod ? [prod] : [], 200);
+      }
     }
 
-    if (url.pathname.endsWith("/rest/v1/orders") && req.method() === "GET") {
-      return fulfillCorsJson(route, adminOrders, 200);
+    if (url.pathname.endsWith("/rest/v1/orders")) {
+      if (req.method() === "GET") {
+        return fulfillCorsJson(route, adminOrders, 200);
+      }
+      if (req.method() === "PATCH") {
+        const id = Number(extractEqParam(url, "id"));
+        const patch = JSON.parse(req.postData() || "{}");
+        const order = adminOrders.find((o) => o.id === id);
+        if (!order) return fulfillCorsJson(route, [], 200);
+
+        /* Simula fielmente a trigger trg_orders_before_update_stock do Postgres */
+        if (
+          (patch.status === "confirmado" || patch.status === "entregue") &&
+          !order.stock_deducted
+        ) {
+          for (const it of order.items || []) {
+            const p = adminProducts.find((pr) => pr.id === Number(it.id));
+            if (p && p.stock_qty < Number(it.qty)) {
+              return fulfillCorsJson(
+                route,
+                { message: `Estoque insuficiente para "${p.name}" (necessário: ${it.qty}, disponível: ${p.stock_qty}).` },
+                400
+              );
+            }
+          }
+          for (const it of order.items || []) {
+            const p = adminProducts.find((pr) => pr.id === Number(it.id));
+            if (p) {
+              p.stock_qty -= Number(it.qty);
+              p.in_stock = p.stock_qty > 0;
+            }
+          }
+          order.stock_deducted = true;
+        } else if (patch.status === "cancelado" && order.stock_deducted) {
+          for (const it of order.items || []) {
+            const p = adminProducts.find((pr) => pr.id === Number(it.id));
+            if (p) {
+              p.stock_qty += Number(it.qty);
+              p.in_stock = p.stock_qty > 0;
+            }
+          }
+          order.stock_deducted = false;
+        }
+
+        order.status = patch.status || order.status;
+        return fulfillCorsJson(route, [order], 200);
+      }
     }
 
-    if (url.pathname.endsWith("/rest/v1/receivables") && req.method() === "GET") {
-      return fulfillCorsJson(route, adminReceivables, 200);
+    if (url.pathname.endsWith("/rest/v1/receivables")) {
+      if (req.method() === "GET") {
+        return fulfillCorsJson(route, adminReceivables, 200);
+      }
+      if (req.method() === "POST") {
+        const raw = JSON.parse(req.postData() || "{}");
+        const payload = Array.isArray(raw) ? raw[0] : raw;
+        const created = {
+          id: 300 + adminReceivables.length,
+          order_id: payload.order_id ?? null,
+          customer_name: payload.customer_name,
+          customer_phone: payload.customer_phone || "",
+          description: payload.description,
+          total_amount: Number(payload.total_amount),
+          paid_amount: 0,
+          status: "pendente",
+          due_date: payload.due_date || null,
+          notes: payload.notes || "",
+          created_at: new Date().toISOString(),
+          receivable_payments: []
+        };
+        adminReceivables.unshift(created);
+        return fulfillCorsJson(route, [created], 201);
+      }
     }
 
     if (url.pathname.endsWith("/rest/v1/receivable_payments") && req.method() === "POST") {
@@ -654,15 +719,61 @@ async function setupAdminMocks(page) {
       return fulfillCorsJson(route, [newPayment], 201);
     }
 
+    if (url.pathname.endsWith("/rest/v1/store_settings")) {
+      if (req.method() === "GET") {
+        return fulfillCorsJson(route, adminStoreSettings, 200);
+      }
+      if (req.method() === "POST" || req.method() === "PATCH") {
+        const raw = JSON.parse(req.postData() || "{}");
+        const payload = Array.isArray(raw) ? raw[0] : raw;
+        Object.assign(adminStoreSettings[0], payload);
+        return fulfillCorsJson(route, adminStoreSettings, 200);
+      }
+    }
+
+    if (url.pathname.endsWith("/rest/v1/coupons")) {
+      if (req.method() === "GET") {
+        return fulfillCorsJson(route, adminCoupons, 200);
+      }
+      if (req.method() === "POST") {
+        const raw = JSON.parse(req.postData() || "{}");
+        const payload = Array.isArray(raw) ? raw[0] : raw;
+        const created = { id: 10 + adminCoupons.length, uses_count: 0, ...payload };
+        adminCoupons.unshift(created);
+        return fulfillCorsJson(route, [created], 201);
+      }
+    }
+
+    if (url.pathname.endsWith("/rest/v1/delivery_zones")) {
+      if (req.method() === "GET") {
+        return fulfillCorsJson(route, adminZones, 200);
+      }
+      if (req.method() === "POST") {
+        const raw = JSON.parse(req.postData() || "{}");
+        const payload = Array.isArray(raw) ? raw[0] : raw;
+        const created = { id: 20 + adminZones.length, ...payload };
+        adminZones.push(created);
+        return fulfillCorsJson(route, [created], 201);
+      }
+    }
+
     return fulfillCorsJson(route, [], 200);
   });
 
-  return { capturedPayments, adminReceivables };
+  return {
+    capturedPayments,
+    capturedProducts,
+    capturedStorageUploads,
+    adminProducts,
+    adminOrders,
+    adminReceivables
+  };
 }
 
 module.exports = {
   ADMIN_CREDENTIALS,
   MOCK_CEP_64000040,
+  MOCK_DELIVERY_ZONES,
   MOCK_STORE_PRODUCTS,
   addProductUnits,
   gotoStore,

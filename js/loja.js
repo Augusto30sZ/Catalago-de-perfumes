@@ -28,6 +28,9 @@
 
   var state = {
     products: (window.SZ_FALLBACK_PRODUCTS || []).map(attachSlugKey),
+    deliveryZones: [],
+    selectedZoneValue: "",
+    appliedCoupon: null,
     cart: {},
     favs: loadSavedFavs(),
     category: "Todos",
@@ -59,6 +62,15 @@
     return "R$ " + Number(value || 0).toFixed(2).replace(".", ",");
   }
 
+  function formatPhoneDigits(raw) {
+    var d = String(raw || "").replace(/\D/g, "").slice(0, 11);
+    if (!d) return "";
+    if (d.length <= 2) return "(" + d;
+    if (d.length <= 6) return "(" + d.slice(0, 2) + ") " + d.slice(2);
+    if (d.length <= 10) return "(" + d.slice(0, 2) + ") " + d.slice(2, 6) + "-" + d.slice(6);
+    return "(" + d.slice(0, 2) + ") " + d.slice(2, 7) + "-" + d.slice(7);
+  }
+
   function normalizeText(value) {
     return String(value || "")
       .toLowerCase()
@@ -69,15 +81,32 @@
   function attachSlugKey(item, index) {
     var key = normalizeText(item.category + "-" + item.brand + "-" + item.name)
       .replace(/[^a-z0-9]+/g, "-");
+    var stockQty = item.stockQty != null
+      ? Math.max(0, Math.trunc(Number(item.stockQty)))
+      : (item.inStock !== false ? 99 : 0);
+
     return Object.assign({}, item, {
       key: key || String(index),
-      legacyIndex: String(index)
+      legacyIndex: String(index),
+      stockQty: stockQty
     });
   }
 
   function findProduct(key) {
     for (var i = 0; i < state.products.length; i++) {
       if (state.products[i].key === key) return state.products[i];
+    }
+    return null;
+  }
+
+  function getSelectedZone() {
+    if (!state.selectedZoneValue || state.selectedZoneValue === "outro") return null;
+    var targetId = Number(state.selectedZoneValue);
+    if (!targetId) return null;
+    for (var i = 0; i < state.deliveryZones.length; i++) {
+      if (Number(state.deliveryZones[i].id) === targetId) {
+        return state.deliveryZones[i];
+      }
     }
     return null;
   }
@@ -113,7 +142,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     2. Favoritos & Cálculos da Sacola / Combo
+     2. Favoritos & Cálculos da Sacola / Combo / Cupom / Taxa de Entrega
      ------------------------------------------------------------------------ */
   function loadSavedFavs() {
     try {
@@ -146,6 +175,16 @@
 
   function setCartQty(key, qty) {
     if (qty > 0) {
+      var item = findProduct(key);
+      if (item && item.stockQty != null && item.stockQty > 0 && qty > item.stockQty) {
+        showToast(
+          item.stockQty === 1
+            ? "Última unidade disponível em estoque"
+            : "Máximo de " + item.stockQty + " unidades em estoque",
+          false
+        );
+        qty = item.stockQty;
+      }
       state.cart[key] = qty;
     } else {
       delete state.cart[key];
@@ -153,8 +192,13 @@
     updateCartUI();
     renderCatalog();
   }
+
   function isComboSplash(item) {
-    return item.category === "Body Splash" && item.brand === "Brand & Arabic" && item.price <= 40;
+    var comboCfg = config.COMBO_SPLASH || {};
+    var cat = comboCfg.CATEGORY || "Body Splash";
+    var br = comboCfg.BRAND || "Brand & Arabic";
+    var maxPr = comboCfg.MAX_UNIT_PRICE != null ? Number(comboCfg.MAX_UNIT_PRICE) : 40;
+    return item.category === cat && item.brand === br && item.price <= maxPr;
   }
 
   function isOfferItem(item) {
@@ -177,21 +221,43 @@
       if (isComboSplash(item)) splashQty += qty;
     });
 
+    subtotal = Math.round(subtotal * 100) / 100;
     var combos = Math.floor(splashQty / comboCfg.SIZE);
-    var discount = combos * comboCfg.DISCOUNT_PER_COMBO;
+    var comboDiscount = Math.round(combos * comboCfg.DISCOUNT_PER_COMBO * 100) / 100;
+    var baseAfterCombo = Math.max(0, Math.round((subtotal - comboDiscount) * 100) / 100);
+
+    var couponDiscount = 0;
+    if (state.appliedCoupon && baseAfterCombo > 0 && baseAfterCombo >= state.appliedCoupon.minOrderTotal) {
+      var rawCouponDisc = state.appliedCoupon.discountType === "percent"
+        ? (baseAfterCombo * state.appliedCoupon.discountValue) / 100
+        : (state.appliedCoupon.discountValue || state.appliedCoupon.fixedFallback || 0);
+      couponDiscount = Math.min(baseAfterCombo, Math.round(rawCouponDisc * 100) / 100);
+    }
+
+    var selectedZone = state.deliveryMode === "Entrega" ? getSelectedZone() : null;
+    var deliveryFee = selectedZone
+      ? Math.max(0, Math.round(Number(selectedZone.fee || 0) * 100) / 100)
+      : 0;
+
+    var discount = Math.round((comboDiscount + couponDiscount) * 100) / 100;
+    var total = Math.round((Math.max(0, subtotal - discount) + deliveryFee) * 100) / 100;
 
     return {
       count: count,
       subtotal: subtotal,
       splashQty: splashQty,
       combos: combos,
+      comboDiscount: comboDiscount,
+      couponDiscount: couponDiscount,
       discount: discount,
-      total: subtotal - discount
+      selectedZone: selectedZone,
+      deliveryFee: deliveryFee,
+      total: total
     };
   }
 
   /* ------------------------------------------------------------------------
-     3. Integração com Supabase (Produtos & Registro de Pedidos)
+     3. Integração com Supabase (Produtos, Bairros, Cupons & Pedidos)
      ------------------------------------------------------------------------ */
   function loadProductsFromSupabase() {
     if (!config.SUPABASE_URL || !config.SUPABASE_PUBLISHABLE_KEY) return;
@@ -208,6 +274,12 @@
         if (!Array.isArray(rows) || !rows.length) return;
 
         state.products = rows.map(function (p, index) {
+          var hasQty = p.stock_qty != null && !Number.isNaN(Number(p.stock_qty));
+          var stockQty = hasQty
+            ? Math.max(0, Math.trunc(Number(p.stock_qty)))
+            : (p.in_stock !== false ? 99 : 0);
+          var inStock = p.in_stock !== false && (!hasQty || stockQty > 0);
+
           return attachSlugKey({
             id: p.id,
             name: p.name,
@@ -221,7 +293,8 @@
             volume: p.volume || "",
             family: p.family || "",
             notes: p.notes || "",
-            inStock: p.in_stock !== false
+            stockQty: stockQty,
+            inStock: inStock
           }, index);
         });
 
@@ -231,6 +304,172 @@
       })
       .catch(function () {
         /* Mantém catálogo offline em caso de queda de conexão */
+      });
+  }
+
+  function renderZoneOptions() {
+    var wrap = $("zoneWrap");
+    var sel = $("cliZone");
+    if (!wrap || !sel) return;
+
+    if (!state.deliveryZones.length) {
+      wrap.className = "zone-wrap hidden";
+      sel.innerHTML = "";
+      return;
+    }
+
+    wrap.className = "zone-wrap";
+    var html = '<option value="">Bairro de entrega (selecione p/ calcular taxa)…</option>';
+    state.deliveryZones.forEach(function (z) {
+      var fee = Number(z.fee || 0);
+      var feeText = fee > 0 ? formatMoney(fee) : "Entrega Grátis";
+      var timeText = z.estimated_time ? " (" + z.estimated_time + ")" : "";
+      var selected = String(z.id) === String(state.selectedZoneValue) ? " selected" : "";
+      html += '<option value="' + esc(z.id) + '"' + selected + ">" +
+        esc(z.neighborhood + " — " + feeText + timeText) +
+        "</option>";
+    });
+    html += '<option value="outro"' + (state.selectedZoneValue === "outro" ? " selected" : "") + ">Outro bairro (taxa a combinar no WhatsApp)</option>";
+    sel.innerHTML = html;
+  }
+
+  function tryMatchZoneByNeighborhood(rawNeighborhood) {
+    if (!rawNeighborhood || !state.deliveryZones.length) return false;
+    var normTarget = normalizeText(rawNeighborhood).trim();
+    if (!normTarget) return false;
+
+    for (var i = 0; i < state.deliveryZones.length; i++) {
+      var z = state.deliveryZones[i];
+      if (normalizeText(z.neighborhood).trim() === normTarget) {
+        state.selectedZoneValue = String(z.id);
+        if ($("cliZone")) $("cliZone").value = String(z.id);
+        updateCartUI();
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function loadDeliveryZonesFromSupabase() {
+    if (!config.SUPABASE_URL || !config.SUPABASE_PUBLISHABLE_KEY) return;
+
+    var endpoint = config.SUPABASE_URL + "/rest/v1/delivery_zones?is_active=eq.true&order=sort_order.asc,neighborhood.asc";
+    fetch(endpoint, {
+      headers: { apikey: config.SUPABASE_PUBLISHABLE_KEY }
+    })
+      .then(function (res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      })
+      .then(function (rows) {
+        if (!Array.isArray(rows)) return;
+        state.deliveryZones = rows;
+        renderZoneOptions();
+        if (lastResolvedNeighborhood) {
+          tryMatchZoneByNeighborhood(lastResolvedNeighborhood);
+        }
+      })
+      .catch(function () {
+        /* Mantém entrega a combinar caso offline */
+      });
+  }
+
+  function setCouponStatus(text, tone) {
+    var el = $("couponStatus");
+    if (!el) return;
+    el.textContent = text || "";
+    el.className = "coupon-status" + (text ? " show" : "") + (tone ? " " + tone : "");
+  }
+
+  function syncCouponButton() {
+    var btn = $("applyCouponBtn");
+    var inp = $("cliCoupon");
+    if (!btn || !inp) return;
+
+    var typed = inp.value.trim().toUpperCase();
+    var isCurrentApplied = Boolean(
+      state.appliedCoupon && (!typed || typed === state.appliedCoupon.code)
+    );
+
+    if (isCurrentApplied) {
+      btn.textContent = "Remover";
+      btn.className = "coupon-btn remove";
+      btn.setAttribute("data-mode", "remove");
+    } else {
+      btn.textContent = "Aplicar";
+      btn.className = "coupon-btn";
+      btn.setAttribute("data-mode", "apply");
+    }
+  }
+
+  function handleCouponAction() {
+    var btn = $("applyCouponBtn");
+    var inp = $("cliCoupon");
+    if (!btn || !inp) return;
+
+    if (btn.getAttribute("data-mode") === "remove" && state.appliedCoupon) {
+      state.appliedCoupon = null;
+      inp.value = "";
+      setCouponStatus("", "");
+      syncCouponButton();
+      updateCartUI();
+      return;
+    }
+
+    var code = inp.value.trim().toUpperCase();
+    if (!code) {
+      setCouponStatus("Digite um código promocional.", "err");
+      return;
+    }
+
+    var snapshot = calcCartTotals();
+    if (snapshot.count === 0) {
+      setCouponStatus("Adicione pelo menos 1 item na sacola para validar o cupom.", "err");
+      return;
+    }
+
+    var baseAfterCombo = Math.max(0, Math.round((snapshot.subtotal - snapshot.comboDiscount) * 100) / 100);
+    btn.disabled = true;
+    btn.textContent = "Validando…";
+
+    fetch(config.SUPABASE_URL + "/rest/v1/rpc/validate_coupon", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": config.SUPABASE_PUBLISHABLE_KEY
+      },
+      body: JSON.stringify({
+        p_code: code,
+        p_subtotal: baseAfterCombo
+      })
+    })
+      .then(function (res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      })
+      .then(function (result) {
+        if (result && result.valid) {
+          state.appliedCoupon = {
+            code: result.code,
+            discountType: result.discount_type || "fixed",
+            discountValue: Number(result.discount_value || 0),
+            minOrderTotal: Number(result.min_order_total || 0),
+            fixedFallback: Number(result.discount_amount || 0)
+          };
+          inp.value = result.code;
+          setCouponStatus("✓ " + (result.message || "Cupom aplicado com sucesso!"), "ok");
+        } else {
+          state.appliedCoupon = null;
+          setCouponStatus((result && result.message) || "Cupom inválido ou indisponível.", "err");
+        }
+        updateCartUI();
+      })
+      .catch(function () {
+        setCouponStatus("Não foi possível validar o cupom agora.", "err");
+      })
+      .finally(function () {
+        btn.disabled = false;
+        syncCouponButton();
       });
   }
 
@@ -407,7 +646,7 @@
     btn.className = "combo-prog" + (rem === 2 ? " almost" : "");
 
     if (hasClosedCombo) {
-      btn.innerHTML = "🎉 " + totals.combos + "x Combo ativo (-" + formatMoney(totals.discount) + ") · Ver mais →";
+      btn.innerHTML = "🎉 " + totals.combos + "x Combo ativo (-" + formatMoney(totals.comboDiscount) + ") · Ver mais →";
     } else if (rem === 2) {
       btn.innerHTML = dotsHtml + " 2/3 · Falta só +1! Escolher →";
     } else if (rem === 1) {
@@ -588,7 +827,6 @@
       return;
     }
 
-    /* Visualização unificada da categoria Ofertas */
     if (state.category === "Ofertas") {
       var sortedOffers = sortProducts(filtered, sortMode);
       var offersCountLabel = sortedOffers.length + (sortedOffers.length === 1 ? " oferta" : " ofertas");
@@ -598,7 +836,6 @@
       return;
     }
 
-    /* Visualização única ordenada pelo menor preço geral */
     if (sortMode === "lg") {
       var flatSection = document.createElement("section");
       flatSection.className = "brand-sec";
@@ -612,7 +849,6 @@
       return;
     }
 
-    /* Vitrine inicial completa: destaca ofertas em estoque logo no topo */
     var isInitialFullView =
       state.category === "Todos" &&
       state.brand === "Todas" &&
@@ -635,7 +871,6 @@
       }
     }
 
-    /* Agrupamento visual por Marca / Linha */
     var groups = {};
     filtered.forEach(function (item) {
       var groupKey = getSectionGroupKey(item);
@@ -764,12 +999,35 @@
     $("barItems").textContent =
       totals.count +
       (totals.count === 1 ? " item na sacola" : " itens na sacola") +
-      (totals.discount > 0 ? " · Combo aplicado!" : "");
+      (totals.comboDiscount > 0 ? " · Combo aplicado!" : "") +
+      (totals.couponDiscount > 0 ? " · Cupom ativo!" : "");
     $("barTotal").textContent = formatMoney(totals.total);
     $("drawerTotal").textContent = formatMoney(totals.total);
 
-    $("discLine").className = totals.discount > 0 ? "disc-line show" : "disc-line";
-    $("discVal").textContent = "− " + formatMoney(totals.discount);
+    $("discLine").className = totals.comboDiscount > 0 ? "disc-line show" : "disc-line";
+    $("discVal").textContent = "− " + formatMoney(totals.comboDiscount);
+
+    var couponLine = $("couponLine");
+    if (couponLine) {
+      if (totals.couponDiscount > 0 && state.appliedCoupon) {
+        couponLine.className = "disc-line show";
+        $("couponCodeTag").textContent = "(" + state.appliedCoupon.code + ")";
+        $("couponVal").textContent = "− " + formatMoney(totals.couponDiscount);
+      } else {
+        couponLine.className = "disc-line";
+      }
+    }
+
+    var feeLine = $("feeLine");
+    if (feeLine) {
+      if (totals.selectedZone) {
+        feeLine.className = "fee-line show" + (totals.deliveryFee === 0 ? " free" : "");
+        $("feeLabel").textContent = "Entrega (" + totals.selectedZone.neighborhood + ")";
+        $("feeVal").textContent = totals.deliveryFee > 0 ? "+ " + formatMoney(totals.deliveryFee) : "Grátis";
+      } else {
+        feeLine.className = "fee-line";
+      }
+    }
 
     var rem = totals.splashQty % 3;
     var tip = $("upsellTip");
@@ -783,6 +1041,7 @@
       tip.className = "upsell-tip";
     }
 
+    syncCouponButton();
     updateComboBanner();
     renderCartList();
   }
@@ -827,6 +1086,7 @@
   var cepCache = {};
   var lastCepReqId = 0;
   var lastLookedUpCep = "";
+  var lastResolvedNeighborhood = "";
 
   function formatCepDigits(raw) {
     var digits = String(raw || "").replace(/\D/g, "").slice(0, 8);
@@ -853,10 +1113,16 @@
 
   function applyCepData(data) {
     var street = String((data && data.street) || "").trim();
+    var neighborhood = String((data && data.neighborhood) || "").trim();
     var city = String((data && data.city) || "").trim();
     var stateUf = String((data && data.state) || "").trim();
     var cityPart = city ? city + (stateUf ? "/" + stateUf : "") : stateUf;
     var formattedAddr = formatCepAddress(data);
+
+    lastResolvedNeighborhood = neighborhood;
+    if (neighborhood) {
+      tryMatchZoneByNeighborhood(neighborhood);
+    }
 
     if (formattedAddr) {
       $("cliAddr").value = formattedAddr;
@@ -902,6 +1168,7 @@
 
     if (digits.length < 8) {
       lastLookedUpCep = "";
+      lastResolvedNeighborhood = "";
       lastCepReqId += 1;
       setCepStatus("", "");
       return;
@@ -963,6 +1230,7 @@
       var sub = Number((item.price * qty).toFixed(2));
       lines.push("• " + qty + "x *" + item.name + "* (" + item.brand + ") — " + formatMoney(sub));
       return {
+        id: item.id != null ? item.id : null,
         name: item.name,
         brand: item.brand,
         qty: qty,
@@ -971,19 +1239,32 @@
       };
     });
 
-    if (totals.discount > 0) {
-      lines.push("\n🎉 *Promoção Combo Body Splash (3 por R$ 100):* -" + formatMoney(totals.discount));
+    if (totals.comboDiscount > 0) {
+      lines.push("\n🎉 *Promoção Combo Body Splash (3 por R$ 100):* -" + formatMoney(totals.comboDiscount));
+    }
+    if (totals.couponDiscount > 0 && state.appliedCoupon) {
+      lines.push("🏷️ *Cupom (" + state.appliedCoupon.code + "):* -" + formatMoney(totals.couponDiscount));
+    }
+    if (totals.selectedZone) {
+      var feeLabel = totals.deliveryFee > 0 ? "+" + formatMoney(totals.deliveryFee) : "Grátis";
+      lines.push("🛵 *Entrega (" + totals.selectedZone.neighborhood + "):* " + feeLabel);
     }
     lines.push("\n*Total:* " + formatMoney(totals.total));
 
     var customerName = $("cliName").value.trim();
+    var customerPhone = $("cliPhone") ? $("cliPhone").value.trim() : "";
     var address = state.deliveryMode === "Entrega" ? buildDeliveryAddress() : "";
     var notes = $("cliObs").value.trim();
     var isGift = $("chkGift").checked;
+    var activeCouponCode = totals.couponDiscount > 0 && state.appliedCoupon ? state.appliedCoupon.code : "";
 
     lines.push("\n*Detalhes do atendimento:*");
     if (customerName) lines.push("👤 Cliente: " + customerName);
+    if (customerPhone) lines.push("📱 WhatsApp: " + customerPhone);
     lines.push("📦 Recebimento: " + state.deliveryMode + (state.deliveryMode === "Entrega" && address ? " (" + address + ")" : ""));
+    if (state.deliveryMode === "Entrega" && totals.selectedZone) {
+      lines.push("📍 Bairro: " + totals.selectedZone.neighborhood + (totals.selectedZone.estimated_time ? " · " + totals.selectedZone.estimated_time : ""));
+    }
     lines.push("💳 Pagamento: " + state.paymentMode);
     if (isGift) lines.push("🎁 *Embalagem especial para presente*");
     if (notes) lines.push("📝 Obs: " + notes);
@@ -991,11 +1272,17 @@
 
     recordOrderInSupabase({
       customer_name: customerName,
+      customer_phone: customerPhone,
       delivery_mode: state.deliveryMode,
       address: address,
+      delivery_zone_id: totals.selectedZone ? totals.selectedZone.id : null,
+      delivery_neighborhood: totals.selectedZone ? totals.selectedZone.neighborhood : "",
+      delivery_fee: Number(totals.deliveryFee.toFixed(2)),
       payment_method: state.paymentMode,
       is_gift: isGift,
       notes: notes,
+      coupon_code: activeCouponCode,
+      coupon_discount: Number(totals.couponDiscount.toFixed(2)),
       items: orderItems,
       discount: Number(totals.discount.toFixed(2)),
       total: Number(totals.total.toFixed(2)),
@@ -1109,6 +1396,9 @@
     $("sendOrderBtn").onclick = submitWhatsAppOrder;
     $("clearBagBtn").onclick = function () {
       state.cart = {};
+      state.appliedCoupon = null;
+      if ($("cliCoupon")) $("cliCoupon").value = "";
+      setCouponStatus("", "");
       updateCartUI();
       renderCatalog();
       closeCartDrawer();
@@ -1116,9 +1406,41 @@
 
     $("cliCep").oninput = handleCepInput;
 
+    if ($("cliPhone")) {
+      $("cliPhone").oninput = function () {
+        var formatted = formatPhoneDigits($("cliPhone").value);
+        if ($("cliPhone").value !== formatted) {
+          $("cliPhone").value = formatted;
+        }
+      };
+    }
+
+    if ($("cliZone")) {
+      $("cliZone").onchange = function () {
+        state.selectedZoneValue = $("cliZone").value;
+        updateCartUI();
+      };
+    }
+
+    if ($("applyCouponBtn")) {
+      $("applyCouponBtn").onclick = handleCouponAction;
+    }
+    if ($("cliCoupon")) {
+      $("cliCoupon").oninput = function () {
+        syncCouponButton();
+      };
+      $("cliCoupon").onkeydown = function (e) {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          handleCouponAction();
+        }
+      };
+    }
+
     bindSegmentedControl("segDelivery", function (val) {
       state.deliveryMode = val;
       $("deliveryBox").style.display = val === "Entrega" ? "flex" : "none";
+      updateCartUI();
     });
     bindSegmentedControl("segPay", function (val) {
       state.paymentMode = val;
@@ -1139,6 +1461,7 @@
     updateCartUI();
     renderCatalog();
     loadProductsFromSupabase();
+    loadDeliveryZonesFromSupabase();
   }
 
   init();

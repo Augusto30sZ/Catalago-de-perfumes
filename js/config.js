@@ -9,7 +9,10 @@ window.SZ_CONFIG = {
 
   COMBO_SPLASH: {
     SIZE: 3,
-    DISCOUNT_PER_COMBO: 5
+    DISCOUNT_PER_COMBO: 5,
+    MAX_UNIT_PRICE: 40,
+    CATEGORY: "Body Splash",
+    BRAND: "Brand & Arabic"
   },
 
   LEGAL: {
