@@ -4,29 +4,52 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>SZ Perfumes &amp; Presentes – Catálogo Oficial</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/loja.css">
 </head>
 <body>
 
-  <!-- Cabeçalho & Identidade da Loja -->
+  <!-- Toast Minimalista de Feedback -->
+  <div id="szToast" class="sz-toast" role="status" aria-live="polite"></div>
+
+  <!-- Cabeçalho Minimalista Clean -->
   <header class="hero">
     <div class="topbar">
       <div class="status"><span class="dot"></span>Atendimento Online</div>
       <div class="top-actions">
-        <button class="icon-btn" id="themeBtn" title="Alternar tema" aria-label="Alternar tema">🌗</button>
-        <button class="icon-btn" id="favTopBtn">♡ Favoritos <span class="badge-num" id="favCnt">0</span></button>
-        <button class="icon-btn" id="bagTopBtn">🛍️ Sacola <span class="badge-num" id="bagCnt">0</span></button>
+        <button class="icon-btn" id="themeBtn" title="Alternar tema" aria-label="Alternar tema">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+        </button>
+        <button class="icon-btn" id="favTopBtn">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+          </svg>
+          <span class="icon-btn-label">Favoritos</span>
+          <span class="badge-num" id="favCnt">0</span>
+        </button>
+        <button class="icon-btn" id="bagTopBtn">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/>
+            <path d="M3 6h18"/>
+            <path d="M16 10a4 4 0 0 1-8 0"/>
+          </svg>
+          <span class="icon-btn-label">Sacola</span>
+          <span class="badge-num" id="bagCnt">0</span>
+        </button>
       </div>
     </div>
 
     <div class="brand-center">
       <div class="emblem">
-        <svg viewBox="0 0 100 100" fill="none" stroke-width="2.2" aria-hidden="true">
-          <circle cx="50" cy="50" r="46"/><circle cx="50" cy="50" r="41.5"/>
-          <rect x="41" y="22" width="18" height="6" rx="1.5"/>
-          <rect x="45" y="28" width="10" height="5"/>
-          <rect x="34" y="33" width="32" height="36" rx="6"/>
-          <rect x="42" y="42" width="16" height="16" rx="2"/>
+        <svg viewBox="0 0 100 100" fill="none" stroke-width="2.4" aria-hidden="true">
+          <rect x="41" y="18" width="18" height="7" rx="2"/>
+          <rect x="45" y="25" width="10" height="6"/>
+          <rect x="31" y="31" width="38" height="46" rx="9"/>
+          <rect x="41" y="43" width="18" height="18" rx="3"/>
         </svg>
       </div>
       <h1>SZ PERFUMES &amp; PRESENTES</h1>
@@ -35,22 +58,44 @@
 
     <div class="trust-row">
       <button type="button" class="trust-pill promo-pill" id="heroPromoBtn">🔥 Ver Ofertas →</button>
-      <button type="button" class="trust-pill" id="heroBsBtn">🌸 Body Splash: 3 por R$ 100 →</button>
-      <button type="button" class="trust-pill" id="consultBtn">💬 Ajuda para escolher no WhatsApp</button>
+      <button type="button" class="trust-pill" id="heroBsBtn">
+        <svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/>
+        </svg>
+        <span>Body Splash: 3 por R$ 100 →</span>
+      </button>
+      <button type="button" class="trust-pill" id="consultBtn">
+        <svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>
+        </svg>
+        <span>Consultoria no WhatsApp</span>
+      </button>
     </div>
   </header>
 
-  <!-- Barra Fixa de Busca & Filtros -->
+  <!-- Barra Fixa Glassmorphism de Busca & Filtros -->
   <div class="nav-wrap">
     <div class="nav-in">
       <div class="search-row">
         <div class="search-box">
-          <input id="q" type="search" placeholder="Buscar perfume, marca, linha ou nota (ex: una, luna, malbec, baunilha)…" aria-label="Buscar">
+          <svg class="ico search-ico" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"/>
+            <path d="m21 21-4.3-4.3"/>
+          </svg>
+          <input id="q" type="search" placeholder="Buscar perfume, marca, linha ou nota (ex: asad, una, luna, baunilha)…" aria-label="Buscar">
           <button class="clear-q" id="clearQ" aria-label="Limpar busca">✕</button>
         </div>
 
         <div class="f-drop" id="fDrop">
           <button type="button" class="f-btn" id="fBtn" aria-expanded="false">
+            <svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true">
+              <line x1="4" x2="20" y1="6" y2="6"/>
+              <line x1="4" x2="20" y1="12" y2="12"/>
+              <line x1="4" x2="20" y1="18" y2="18"/>
+              <circle cx="9" cy="6" r="2"/>
+              <circle cx="15" cy="12" r="2"/>
+              <circle cx="10" cy="18" r="2"/>
+            </svg>
             <span>Filtros</span>
             <span class="f-badge" id="fBadge">0</span>
             <span class="f-chev">▾</span>
@@ -85,7 +130,7 @@
             </div>
             <div class="f-actions">
               <button type="button" class="f-clear" id="fReset">Limpar filtros</button>
-              <button type="button" class="f-apply" id="fApply">Pronto</button>
+              <button type="button" class="f-apply" id="fApply">Aplicar</button>
             </div>
           </div>
         </div>
@@ -95,14 +140,14 @@
 
   <!-- Banner Interativo do Combo Body Splash -->
   <div class="combo-banner" id="comboBanner">
-    <div>🌸 <b>Promoção Body Splash 200ml:</b> R$ 35,00 cada ou leve <b>3 por R$ 100,00</b> (pode misturar fragrâncias — desconto automático na sacola!)</div>
+    <div><b>Combo Body Splash 200ml:</b> R$ 35,00 cada ou leve <b>3 por R$ 100,00</b> — misture fragrâncias com desconto automático na sacola.</div>
     <button type="button" class="combo-prog" id="comboProg" title="Clique para ver os Body Splashes disponíveis">0/3 para fechar combo →</button>
   </div>
 
   <!-- Contador de Resultados & Vitrine -->
   <div class="res-meta">
     <span id="resCount"></span>
-    <span>Toque no item para abrir a ficha olfativa</span>
+    <span>Toque no produto para ver notas olfativas</span>
   </div>
 
   <main id="showcase"></main>
@@ -123,7 +168,12 @@
       <span id="barItems">0 itens na sacola</span>
       <b id="barTotal">R$ 0,00</b>
     </div>
-    <button class="bar-open" id="openDrawerBtn">Ver Sacola &amp; Finalizar →</button>
+    <button class="bar-open" id="openDrawerBtn">
+      <span>Ver Sacola &amp; Finalizar</span>
+      <svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+      </svg>
+    </button>
   </div>
 
   <!-- Modal de Detalhes / Ficha Olfativa -->
@@ -145,7 +195,12 @@
         </div>
         <div class="m-actions">
           <div id="mActionSlot"></div>
-          <button class="m-wa-ask" id="mAskWa">💬 Tirar dúvida sobre este item no WhatsApp</button>
+          <button class="m-wa-ask" id="mAskWa">
+            <svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>
+            </svg>
+            <span>Tirar dúvida sobre este item no WhatsApp</span>
+          </button>
         </div>
       </div>
     </div>
@@ -155,7 +210,14 @@
   <div class="drawer-bg" id="drawerBg" role="dialog" aria-modal="true">
     <div class="drawer">
       <div class="d-head">
-        <h2>🛍️ Sua Sacola</h2>
+        <h2>
+          <svg class="ico ico-lg" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/>
+            <path d="M3 6h18"/>
+            <path d="M16 10a4 4 0 0 1-8 0"/>
+          </svg>
+          <span>Sua Sacola</span>
+        </h2>
         <button class="icon-btn" id="closeDrawer">Fechar ✕</button>
       </div>
 
@@ -165,7 +227,7 @@
 
         <label class="gift-box">
           <input type="checkbox" id="chkGift">
-          <span>🎁 É para presente! Incluir embalagem especial</span>
+          <span>É para presente · Incluir embalagem especial</span>
         </label>
 
         <div class="form-sec">
@@ -174,8 +236,8 @@
 
           <label class="lbl">Como prefere receber?</label>
           <div class="seg" id="segDelivery">
-            <button type="button" class="seg-btn on" data-v="Entrega">🛵 Entrega</button>
-            <button type="button" class="seg-btn" data-v="Retirada / Combinar">🏪 Retirada / Combinar</button>
+            <button type="button" class="seg-btn on" data-v="Entrega">Entrega</button>
+            <button type="button" class="seg-btn" data-v="Retirada / Combinar">Retirada / Combinar</button>
           </div>
           <div class="delivery-box" id="deliveryBox">
             <div class="cep-row">
@@ -188,9 +250,9 @@
 
           <label class="lbl">Forma de Pagamento</label>
           <div class="seg3" id="segPay">
-            <button type="button" class="seg-btn on" data-v="Pix">💠 Pix</button>
-            <button type="button" class="seg-btn" data-v="Cartão">💳 Cartão</button>
-            <button type="button" class="seg-btn" data-v="Dinheiro">💵 Dinheiro</button>
+            <button type="button" class="seg-btn on" data-v="Pix">Pix</button>
+            <button type="button" class="seg-btn" data-v="Cartão">Cartão</button>
+            <button type="button" class="seg-btn" data-v="Dinheiro">Dinheiro</button>
           </div>
 
           <label class="lbl" for="cliObs">Observações (opcional)</label>
@@ -200,7 +262,7 @@
 
       <div class="d-foot">
         <div class="disc-line" id="discLine">
-          <span>🎉 Combo Body Splash (3 por R$ 100)</span>
+          <span>Combo Body Splash (3 por R$ 100)</span>
           <span id="discVal">- R$ 0,00</span>
         </div>
         <div class="tot-row">
@@ -211,7 +273,12 @@
           Ao enviar, seus dados são usados apenas para atendimento e confirmação do pedido no WhatsApp.
           <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade e Termos</a>.
         </p>
-        <button class="wa-submit" id="sendOrderBtn">Enviar Pedido no WhatsApp</button>
+        <button class="wa-submit" id="sendOrderBtn">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>
+          </svg>
+          <span>Enviar Pedido no WhatsApp</span>
+        </button>
         <button class="clr-bag" id="clearBagBtn">Esvaziar sacola</button>
       </div>
     </div>

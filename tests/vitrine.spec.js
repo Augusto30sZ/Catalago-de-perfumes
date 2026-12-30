@@ -115,4 +115,17 @@ test.describe("Vitrine — Catálogo, Busca, Filtros, Tema, Favoritos e Ficha Ol
     await page.locator("#closeModal").click();
     await expect(modal).toBeHidden();
   });
+
+  test("test_should_show_toast_feedback_when_adding_item_and_open_drawer_from_toast_cta", async ({ page }) => {
+    const toast = page.locator("#szToast");
+    await expect(toast).toBeHidden();
+
+    await productCardByName(page, "Asad Bourbon").locator("[data-add]").click();
+
+    await expect(toast).toBeVisible();
+    await expect(toast).toContainText("Asad Bourbon na sacola");
+
+    await page.locator("#toastBagBtn").click();
+    await expect(page.locator("#drawerBg")).toBeVisible();
+  });
 });

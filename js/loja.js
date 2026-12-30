@@ -8,6 +8,23 @@
   var config = window.SZ_CONFIG || {};
   var BRAND_META = window.SZ_BRAND_META || {};
   var CATEGORIES = window.SZ_CATEGORIES || [];
+  var toastTimer = null;
+
+  var ICON_HEART =
+    '<svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true">' +
+    '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>' +
+    "</svg>";
+
+  var ICON_BAG_PLUS =
+    '<svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true">' +
+    '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/>' +
+    '<path d="M3 6h18"/><path d="M12 10v6"/><path d="M9 13h6"/>' +
+    "</svg>";
+
+  var ICON_CHECK =
+    '<svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true">' +
+    '<path d="M20 6 9 17l-5-5"/>' +
+    "</svg>";
 
   var state = {
     products: (window.SZ_FALLBACK_PRODUCTS || []).map(attachSlugKey),
@@ -69,6 +86,30 @@
     var phone = config.WHATSAPP_PHONE || "5586921401507";
     var url = "https://wa.me/" + phone + "?text=" + encodeURIComponent(message);
     window.open(url, "_blank");
+  }
+
+  function showToast(text, withBagAction) {
+    var el = $("szToast");
+    if (!el) return;
+
+    clearTimeout(toastTimer);
+    el.innerHTML =
+      ICON_CHECK +
+      "<span>" + esc(text) + "</span>" +
+      (withBagAction ? '<button type="button" class="sz-toast-cta" id="toastBagBtn">Ver sacola</button>' : "");
+    el.className = "sz-toast show";
+
+    var bagBtn = $("toastBagBtn");
+    if (bagBtn) {
+      bagBtn.onclick = function () {
+        el.className = "sz-toast";
+        openCartDrawer();
+      };
+    }
+
+    toastTimer = setTimeout(function () {
+      el.className = "sz-toast";
+    }, 2400);
   }
 
   /* ------------------------------------------------------------------------
@@ -392,11 +433,11 @@
     var badgeHtml = outOfStock
       ? '<span class="tag-badge tag-out">Esgotado</span>'
       : isComboSplash(item)
-        ? '<span class="tag-badge tag-combo">🔥 3 por R$ 100</span>'
+        ? '<span class="tag-badge tag-combo">3 por R$ 100</span>'
         : isOffer
-          ? '<span class="tag-badge tag-promo">🔥 Oferta</span>'
+          ? '<span class="tag-badge tag-promo">Oferta</span>'
           : item.category === "Árabes"
-            ? '<span class="tag-badge tag-arab">🕌 Árabe Original</span>'
+            ? '<span class="tag-badge tag-arab">Árabe Original</span>'
             : "";
 
     var comboNote = isComboSplash(item)
@@ -412,12 +453,12 @@
     var actionHtml = outOfStock
       ? '<button class="btn-add" disabled>Indisponível</button>'
       : qty > 0
-        ? '<div class="qty"><button data-qty="-">−</button><b>' + qty + '</b><button data-qty="+">+</button></div>'
-        : '<button class="btn-add" data-add="1">+ Adicionar à sacola</button>';
+        ? '<div class="qty"><button data-qty="-" aria-label="Diminuir">−</button><b>' + qty + '</b><button data-qty="+" aria-label="Aumentar">+</button></div>'
+        : '<button class="btn-add" data-add="1">' + ICON_BAG_PLUS + "<span>Adicionar</span></button>";
 
     card.innerHTML =
       '<div class="pic" data-open="1">' +
-      '<button class="fav-btn' + (fav ? " on" : "") + '" data-fav="1" aria-label="Favoritar">' + (fav ? "♥" : "♡") + "</button>" +
+      '<button class="fav-btn' + (fav ? " on" : "") + '" data-fav="1" aria-label="Favoritar">' + ICON_HEART + "</button>" +
       badgeHtml +
       '<img src="' + esc(item.imageUrl) + '" alt="' + esc(item.name) + '" loading="lazy" decoding="async"' + (outOfStock ? ' class="is-out"' : "") + ">" +
       (item.volume ? '<span class="vol-pill">' + esc(item.volume) + "</span>" : "") +
@@ -426,16 +467,18 @@
       '<div class="meta-top"><span class="br">' + esc(item.brand) + '</span><span class="gen">' + esc(item.gender) + "</span></div>" +
       '<div class="nm" data-open="1">' + esc(item.name) + "</div>" +
       '<div class="fam">' + esc(item.family) + "</div>" +
-      '<div class="price-row"><span>' + oldPriceHtml + '<span class="' + priceClass + '">' + formatMoney(item.price) + '</span></span><span class="det-link" data-open="1">Ver notas →</span></div>' +
+      '<div class="price-row"><span>' + oldPriceHtml + '<span class="' + priceClass + '">' + formatMoney(item.price) + '</span></span><span class="det-link" data-open="1">Notas →</span></div>' +
       comboNote +
       actionHtml +
       "</div>";
 
     card.onclick = function (e) {
       if (e.target.closest("[data-fav]")) {
+        var willFav = !isFavorite(item);
         toggleFavorite(item);
         syncFilterMenus();
         renderCatalog();
+        if (willFav) showToast("Salvo nos favoritos", false);
         return;
       }
       if (e.target.closest("[data-open]")) {
@@ -444,6 +487,7 @@
       }
       if (e.target.closest("[data-add]")) {
         setCartQty(item.key, 1);
+        showToast(item.name + " na sacola", true);
         return;
       }
       var delta = e.target.getAttribute("data-qty");
@@ -681,10 +725,11 @@
 
     var qty = state.cart[item.key] || 0;
     if (!qty) {
-      slot.innerHTML = '<button class="btn-add lg" id="mAddBtn">+ Adicionar à Sacola</button>';
+      slot.innerHTML = '<button class="btn-add lg" id="mAddBtn">' + ICON_BAG_PLUS + "<span>Adicionar à Sacola</span></button>";
       $("mAddBtn").onclick = function () {
         setCartQty(item.key, 1);
         renderModalAction();
+        showToast(item.name + " na sacola", true);
       };
     } else {
       slot.innerHTML = '<div class="qty"><button id="mMinus">−</button><b>' + qty + ' na sacola</b><button id="mPlus">+</button></div>';
