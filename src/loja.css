@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @source "../index.html";
 @source "../privacidade.html";
+@source "../bio.html";
 @source "../js/loja.js";
 
 /* ==========================================================================
@@ -1380,4 +1381,166 @@ body.legal-body {
 
 .legal-back-cta {
   text-decoration: none;
+}
+
+/* 12. Página Bio Link (Instagram) */
+body.bio-body {
+  min-height: 100dvh;
+  padding: 0;
+  background: radial-gradient(circle at 50% 0%, var(--surface) 0%, var(--bg) 70%);
+}
+
+.bio-shell {
+  @apply mx-auto flex w-full flex-col justify-between px-5;
+  max-width: 440px;
+  min-height: 100dvh;
+  padding-top: calc(16px + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+}
+
+.bio-top {
+  @apply flex w-full items-center justify-end;
+}
+
+.bio-profile {
+  @apply flex flex-col items-center text-center;
+}
+
+.bio-profile .emblem {
+  @apply mb-3.5 h-16 w-16;
+  background: var(--surface);
+  box-shadow: var(--sh);
+}
+
+.bio-profile .status {
+  @apply mb-3.5;
+}
+
+.bio-profile h1 {
+  @apply m-0 font-extrabold leading-tight;
+  font-size: clamp(19px, 5vw, 23px);
+  letter-spacing: 0.13em;
+  color: var(--tx);
+}
+
+.bio-sub {
+  @apply mx-auto mt-2.5 max-w-[340px] text-[13px] leading-relaxed;
+  color: var(--mu);
+}
+
+.bio-links {
+  @apply mt-7 flex w-full flex-col gap-3.5;
+}
+
+.bio-card {
+  @apply relative flex w-full items-center gap-3.5 rounded-2xl px-4 py-4 text-left no-underline;
+  background: var(--surface);
+  border: 1px solid var(--ln);
+  color: var(--tx);
+  box-shadow: var(--sh);
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.bio-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--sh-lg);
+}
+
+.bio-card:active {
+  transform: scale(0.985);
+}
+
+.bio-card:focus-visible {
+  outline: 2px solid var(--tx);
+  outline-offset: 3px;
+}
+
+.bio-card-ico {
+  @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-xl;
+  background: var(--bg2);
+  color: var(--tx);
+}
+
+.bio-card-txt {
+  @apply flex min-w-0 flex-1 flex-col gap-0.5;
+}
+
+.bio-card-txt strong {
+  @apply block text-[15px] font-extrabold leading-snug tracking-tight;
+}
+
+.bio-card-txt span {
+  @apply block text-xs font-medium leading-snug;
+  color: var(--mu);
+}
+
+.bio-card-arr {
+  @apply flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-transform duration-200;
+  color: var(--mu);
+}
+
+.bio-card:hover .bio-card-arr {
+  transform: translateX(4px);
+}
+
+.bio-card.primary {
+  background: var(--ac);
+  border-color: var(--ac);
+  color: var(--ac-tx);
+}
+
+.bio-card.primary .bio-card-ico {
+  background: color-mix(in srgb, var(--ac-tx) 14%, transparent);
+  color: var(--ac-tx);
+}
+
+.bio-card.primary .bio-card-txt span {
+  color: color-mix(in srgb, var(--ac-tx) 76%, transparent);
+}
+
+.bio-card.primary .bio-card-arr {
+  color: var(--ac-tx);
+}
+
+.bio-card.wa {
+  background: var(--surface);
+  border-color: color-mix(in srgb, var(--wa) 34%, var(--ln));
+}
+
+.bio-card.wa:hover {
+  border-color: var(--wa);
+  background: color-mix(in srgb, var(--wa) 5%, var(--surface));
+}
+
+.bio-card.wa .bio-card-ico {
+  background: color-mix(in srgb, var(--wa) 13%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--wa) 26%, transparent);
+  color: var(--wa);
+}
+
+.bio-card.wa .bio-card-arr {
+  color: var(--wa);
+}
+
+.bio-foot {
+  @apply mt-6 flex flex-col items-center gap-1 border-0 p-0 text-center text-[11.5px] leading-relaxed;
+  color: var(--mu);
+}
+
+.bio-foot a {
+  @apply text-[11px] font-medium no-underline opacity-80 transition-opacity hover:opacity-100 hover:underline;
+  color: var(--mu);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bio-card,
+  .bio-card-arr {
+    transition: none;
+  }
+
+  .bio-card:hover,
+  .bio-card:active,
+  .bio-card:hover .bio-card-arr {
+    transform: none;
+  }
 }

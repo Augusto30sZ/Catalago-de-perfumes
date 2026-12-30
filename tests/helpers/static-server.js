@@ -19,8 +19,13 @@ const MIME = {
 
 const server = http.createServer((req, res) => {
   const urlPath = decodeURIComponent((req.url || "/").split("?")[0]);
-  const relPath = urlPath === "/" ? "/index.html" : urlPath;
-  const filePath = path.resolve(ROOT, "." + relPath);
+  const mappedPath =
+    urlPath === "/"
+      ? "/index.html"
+      : urlPath === "/bio" || urlPath === "/links"
+        ? "/bio.html"
+        : urlPath;
+  const filePath = path.resolve(ROOT, "." + mappedPath);
 
   if (!filePath.startsWith(ROOT)) {
     res.writeHead(403);
