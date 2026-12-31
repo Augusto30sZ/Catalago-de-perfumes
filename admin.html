@@ -64,14 +64,7 @@
       <div id="secProd">
         <div class="toolbar">
           <input id="aSearch" class="inp" type="search" placeholder="Buscar produto ou marca…">
-          <select id="aCat">
-            <option value="Todos">Todas categorias</option>
-            <option value="Árabes">Árabes</option>
-            <option value="Perfumes">Perfumes</option>
-            <option value="Miniaturas">Miniaturas</option>
-            <option value="Body Splash">Body Splash</option>
-            <option value="Hidratantes">Hidratantes</option>
-          </select>
+          <select id="aCat" aria-label="Filtrar por categoria"></select>
         </div>
         <div class="list" id="prodList"></div>
       </div>
@@ -253,13 +246,7 @@
         </div>
         <div class="fld">
           <label for="fCat">Categoria *</label>
-          <select id="fCat" class="inp" required>
-            <option value="Perfumes">Perfumes</option>
-            <option value="Árabes">Árabes</option>
-            <option value="Miniaturas">Miniaturas</option>
-            <option value="Body Splash">Body Splash</option>
-            <option value="Hidratantes">Hidratantes</option>
-          </select>
+          <select id="fCat" class="inp" required></select>
         </div>
       </div>
 

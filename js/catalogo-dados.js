@@ -22,16 +22,8 @@ window.SZ_BRAND_META = {
   "Brand & Arabic":    { order: 9,   color: "#c44569", kicker: "🌸 Linha Corporal 200ml · Combo 3 por R$ 100,00", title: "Body Splash — Brand & Arabic Collection" }
 };
 
-window.SZ_CATEGORIES = [
-  { id: "Todos",       label: "✨ Todos",                always: true },
-  { id: "Árabes",      label: "🕌 Perfumes Árabes" },
-  { id: "Perfumes",    label: "🧴 Perfumes" },
-  { id: "Miniaturas",  label: "💎 Miniaturas" },
-  { id: "Body Splash", label: "🌸 Body Splash" },
-  { id: "Hidratantes", label: "✨ Hidratantes & Cremes" },
-  { id: "Ofertas",     label: "🔥 Ofertas" },
-  { id: "Favoritos",   label: "❤️ Favoritos",            always: true }
-];
+/* Categorias centralizadas em js/config.js (window.SZ_CONFIG.CATEGORIES) */
+window.SZ_CATEGORIES = (window.SZ_CONFIG && window.SZ_CONFIG.CATEGORIES) || [];
 
 /* Converte tupla compacta do catálogo offline (86 itens reais) em objeto legível */
 function createFallbackItem(row, index) {

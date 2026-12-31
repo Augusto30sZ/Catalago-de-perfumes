@@ -237,4 +237,40 @@ test.describe("Painel Admin — Autenticação, Operação Automática e Contas 
     expect(capturedStorageUploads[0].rawBodyLatin1).toContain("RIFF");
     expect(capturedStorageUploads[0].rawBodyLatin1).toContain("WEBP");
   });
+
+  test("test_should_populate_admin_category_selects_from_shared_sz_config_categories", async ({ page }) => {
+    await setupAdminMocks(page);
+    await page.goto("/admin.html");
+    await loginAsAdmin(page);
+
+    const sharedProdCategories = await page.evaluate(() =>
+      (window.SZ_CONFIG.CATEGORIES || [])
+        .filter((c) => c.isProductCategory)
+        .map((c) => c.id)
+    );
+    expect(sharedProdCategories).toEqual([
+      "Árabes",
+      "Perfumes",
+      "Miniaturas",
+      "Body Splash",
+      "Hidratantes"
+    ]);
+
+    const filterValues = await page.locator("#aCat option").evaluateAll((opts) =>
+      opts.map((o) => o.value)
+    );
+    expect(filterValues).toEqual(["Todos", ...sharedProdCategories]);
+
+    const expectedFormValues = await page.evaluate(() =>
+      (window.SZ_CONFIG.CATEGORIES || [])
+        .filter((c) => c.isProductCategory)
+        .slice()
+        .sort((a, b) => (a.formOrder || 99) - (b.formOrder || 99))
+        .map((c) => c.id)
+    );
+    const formValues = await page.locator("#fCat option").evaluateAll((opts) =>
+      opts.map((o) => o.value)
+    );
+    expect(formValues).toEqual(expectedFormValues);
+  });
 });

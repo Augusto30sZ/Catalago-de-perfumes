@@ -106,6 +106,31 @@
     }
   }
 
+  /* Preenche #aCat e #fCat a partir da lista única window.SZ_CONFIG.CATEGORIES */
+  function populateCategorySelects() {
+    const allCats = Array.isArray(cfg.CATEGORIES) ? cfg.CATEGORIES : [];
+    const prodCats = allCats.filter((c) => c.isProductCategory);
+
+    const filterSel = $("aCat");
+    if (filterSel) {
+      filterSel.innerHTML =
+        '<option value="Todos">Todas categorias</option>' +
+        prodCats
+          .map((c) => `<option value="${esc(c.id)}">${esc(c.adminLabel || c.id)}</option>`)
+          .join("");
+    }
+
+    const formSel = $("fCat");
+    if (formSel) {
+      const orderedForForm = prodCats
+        .slice()
+        .sort((a, b) => (a.formOrder || 99) - (b.formOrder || 99));
+      formSel.innerHTML = orderedForForm
+        .map((c) => `<option value="${esc(c.id)}">${esc(c.adminLabel || c.id)}</option>`)
+        .join("");
+    }
+  }
+
   /* ------------------------------------------------------------------------
      2. Autenticação & Verificação de Administrador
      ------------------------------------------------------------------------ */
@@ -1546,6 +1571,7 @@
     $("refreshRecBtn").onclick = loadReceivables;
   }
 
+  populateCategorySelects();
   bindEvents();
   checkAdminSession();
 })();

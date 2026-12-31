@@ -1,5 +1,5 @@
 /* ==========================================================================
-   SZ Perfumes & Presentes — Configurações Globais
+   SZ Perfumes & Presentes — Configurações Globais & Fonte Única de Categorias
    ========================================================================== */
 
 window.SZ_CONFIG = {
@@ -15,6 +15,18 @@ window.SZ_CONFIG = {
     BRAND: "Brand & Arabic"
   },
 
+  /* Fonte única compartilhada entre Vitrine (Loja) e Painel Administrativo */
+  CATEGORIES: [
+    { id: "Todos",       label: "✨ Todos",                always: true,  isProductCategory: false },
+    { id: "Árabes",      label: "🕌 Perfumes Árabes",      adminLabel: "Árabes",      isProductCategory: true, formOrder: 2 },
+    { id: "Perfumes",    label: "🧴 Perfumes",             adminLabel: "Perfumes",    isProductCategory: true, formOrder: 1 },
+    { id: "Miniaturas",  label: "💎 Miniaturas",           adminLabel: "Miniaturas",  isProductCategory: true, formOrder: 3 },
+    { id: "Body Splash", label: "🌸 Body Splash",          adminLabel: "Body Splash", isProductCategory: true, formOrder: 4 },
+    { id: "Hidratantes", label: "✨ Hidratantes & Cremes", adminLabel: "Hidratantes", isProductCategory: true, formOrder: 5 },
+    { id: "Ofertas",     label: "🔥 Ofertas",              isProductCategory: false },
+    { id: "Favoritos",   label: "❤️ Favoritos",            always: true,  isProductCategory: false }
+  ],
+
   LEGAL: {
     STORE_NAME: "SZ Perfumes e Presentes",
     OWNER_NAME: "SZ Perfumes e Presentes",
@@ -25,3 +37,5 @@ window.SZ_CONFIG = {
     UPDATED_AT: "30/12/2026"
   }
 };
+
+window.SZ_CATEGORIES = window.SZ_CONFIG.CATEGORIES;
